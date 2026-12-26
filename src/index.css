@@ -1,0 +1,235 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   JanSetu design tokens — warm paper, ink, forest and clay accents.
+   All semantic colors are theme-aware through CSS variables.
+------------------------------------------------------------------- */
+@layer base {
+  :root {
+    --canvas: 247 244 238;
+    --surface: 255 255 255;
+    --raised: 241 236 226;
+    --line: 222 216 204;
+    --ink: 26 38 33;
+    --muted: 88 103 94;
+    --faint: 137 147 139;
+    --brand: 14 63 48;
+    --brand-dark: 10 47 36;
+    --brand-ink: 14 63 48;
+    --accent: 178 72 28;
+    --accent-dark: 148 57 19;
+    --accent-soft: 249 235 226;
+    color-scheme: light;
+  }
+
+  .dark {
+    --canvas: 12 20 17;
+    --surface: 18 29 24;
+    --raised: 24 37 31;
+    --line: 47 64 55;
+    --ink: 237 236 229;
+    --muted: 161 171 162;
+    --faint: 117 128 119;
+    --brand: 24 82 64;
+    --brand-dark: 18 63 49;
+    --brand-ink: 145 199 176;
+    --accent: 200 99 54;
+    --accent-dark: 178 84 42;
+    --accent-soft: 48 31 23;
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-optical-sizing: auto;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: rgb(var(--brand));
+    color: #fff;
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+  }
+
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+@layer components {
+  .gov-container {
+    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .gov-card {
+    @apply rounded-[3px] border border-line bg-surface shadow-card;
+  }
+
+  .gov-card-interactive {
+    @apply gov-card transition-colors duration-200 hover:border-ink/30 hover:shadow-card-hover;
+  }
+
+  .gov-input {
+    @apply w-full min-w-0 rounded-[3px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-faint transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-raised disabled:text-faint;
+  }
+
+  .gov-label {
+    @apply mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-label text-muted;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-micro text-muted;
+  }
+
+  .editorial-link {
+    @apply inline-flex items-center gap-1.5 border-b border-brand-ink/30 pb-0.5 font-mono text-[10px] font-medium uppercase tracking-label text-brand-ink transition-colors hover:border-brand-ink;
+  }
+
+  .nav-link {
+    @apply relative inline-flex h-[74px] items-center border-b-2 border-transparent text-[13px] font-medium text-muted transition-colors hover:text-ink;
+  }
+
+  .nav-link-active {
+    @apply border-brand text-ink;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-[11px] leading-relaxed text-muted;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400;
+  }
+
+  .rule-list > * {
+    @apply border-t border-line;
+  }
+
+  /* Official Indian tricolour accent strip */
+  .gov-tricolor-bar {
+    background: linear-gradient(
+      90deg,
+      #ff671f 0%,
+      #ff671f 33.33%,
+      #ffffff 33.33%,
+      #ffffff 66.66%,
+      #046a38 66.66%,
+      #046a38 100%
+    );
+  }
+
+  .paper-rule {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(var(--line)) 0,
+      rgb(var(--line)) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-[2px] bg-raised;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--surface) / 0.65),
+      transparent
+    );
+    animation: skeleton-sweep 1.6s infinite;
+  }
+}
+
+@keyframes skeleton-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: rgb(var(--faint) / 0.45);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--muted) / 0.65);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+}
