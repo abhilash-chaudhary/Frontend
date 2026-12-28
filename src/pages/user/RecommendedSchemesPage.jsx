@@ -1,159 +1,120 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
+import { RefreshCw, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePortal } from '../../context/PortalContext';
-import { evaluateAllSchemes } from '../../services/eligibilityService';
-import { ProfileProgressCard } from '../../components/profile/ProfileProgressCard';
+import { schemeService } from '../../services/schemeService';
 import { SchemeCard } from '../../components/schemes/SchemeCard';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
+import { SkeletonLoader } from '../../components/common/Loader';
 
 export function RecommendedSchemesPage() {
   const { t } = useTranslation();
-  const { user, profileCompletion } = useAuth();
-  const { schemes, refreshSchemes } = usePortal();
-  const [activeTab, setActiveTab] = useState('all');
+  const { user } = useAuth();
+  const { cacheSchemes } = usePortal();
 
-  const evaluated = useMemo(
-    () => evaluateAllSchemes(schemes, user?.profile),
-    [schemes, user?.profile]
-  );
+  const [recommended, setRecommended] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const grouped = useMemo(() => {
-    const groups = {
-      eligible: [],
-      possibly_eligible: [],
-      more_info_required: [],
-      not_eligible: [],
-    };
-    evaluated.forEach((item) => {
-      groups[item.evaluation.status].push(item);
-    });
-    return groups;
-  }, [evaluated]);
+  const fetchMatches = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const list = await schemeService.getRecommendedSchemes({ user, limit: 12 });
+      setRecommended(list);
+      cacheSchemes(list);
+    } catch (err) {
+      setRecommended([]);
+      const status = err?.response?.status;
+      const code = err?.response?.data?.error;
+      const detail = err?.response?.data?.message || err?.message;
+      setErrorMsg(
+        detail
+          ? `${detail}${status ? ` (${status}${code ? ` ${code}` : ''})` : ''}`
+          : 'Unable to fetch recommended schemes right now.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [user, cacheSchemes]);
 
-  const handleRefresh = async () => {
-    await refreshSchemes();
-    toast.success(t('dashboard.refreshMatches'));
-  };
-
-  const tabs = [
-    { id: 'all', label: t('common.all'), count: evaluated.length },
-    { id: 'eligible', label: t('eligibility.eligible'), count: grouped.eligible.length },
-    {
-      id: 'possibly_eligible',
-      label: t('eligibility.possibly_eligible'),
-      count: grouped.possibly_eligible.length,
-    },
-    {
-      id: 'more_info_required',
-      label: t('eligibility.more_info_required'),
-      count: grouped.more_info_required.length,
-    },
-    {
-      id: 'not_eligible',
-      label: t('eligibility.not_eligible'),
-      count: grouped.not_eligible.length,
-    },
-  ];
-
-  // Incomplete profile -> show general popular schemes instead of misleading eligibility
-  if (profileCompletion.status === 'incomplete') {
-    return (
-      <div className="space-y-8">
-        <PageHeader
-          eyebrow="Recommendation desk"
-          title={t('dashboard.recommendedSectionTitle')}
-          description={t('profile.subtitle')}
-        />
-
-        <ProfileProgressCard completion={profileCompletion} />
-
-        <section>
-          <div className="mb-5 border-b border-line pb-3">
-            <h2 className="font-display text-[24px] font-normal text-ink">
-              {t('home.featuredTitle')}
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {schemes.filter((s) => s.featured).map((s) => (
-              <SchemeCard key={s.id} scheme={s} />
-            ))}
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  const visibleItems =
-    activeTab === 'all'
-      ? [
-          ...grouped.eligible,
-          ...grouped.possibly_eligible,
-          ...grouped.more_info_required,
-          ...grouped.not_eligible,
-        ]
-      : grouped[activeTab] || [];
+  useEffect(() => {
+    fetchMatches();
+  }, [fetchMatches]);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Recommendation desk"
+        eyebrow="Profile Match · Backend & RAG"
         title={t('dashboard.recommendedSectionTitle')}
-        description={t('profile.subtitle')}
+        description="Schemes matched by comparing your citizen profile data with live scheme records from the backend and RAG service."
         actions={
-          <Button variant="outline" size="sm" onClick={handleRefresh}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            {t('dashboard.refreshMatches')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/dashboard/profile">
+              <Button variant="outline" size="sm">
+                <User className="h-3.5 w-3.5" />
+                <span>Edit Profile</span>
+              </Button>
+            </Link>
+            <Button variant="primary" size="sm" onClick={fetchMatches} loading={loading}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{t('dashboard.refreshMatches')}</span>
+            </Button>
+          </div>
         }
       />
 
-      <ProfileProgressCard completion={profileCompletion} />
-
-      {/* Eligibility tabs */}
-      <div className="overflow-x-auto border-b border-line">
-        <div className="flex min-w-max">
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                aria-pressed={active}
-                className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-3 font-mono text-[9px] font-medium uppercase tracking-[0.1em] transition-colors ${
-                  active
-                    ? 'border-brand text-ink'
-                    : 'border-transparent text-muted hover:text-ink'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1 py-0.5 font-mono text-[8.5px] ${
-                    active ? 'bg-brand text-white' : 'bg-raised text-muted'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Active profile match criteria */}
+      <div className="flex flex-wrap items-center gap-3 border border-line bg-surface px-5 py-3.5 text-[12px]">
+        <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
+          Matching with:
+        </span>
+        <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
+          {user?.state || 'All supported states'}
+        </span>
+        {user?.interests ? (
+          <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
+            {user.interests}
+          </span>
+        ) : (
+          <Link
+            to="/dashboard/profile"
+            className="text-brand-ink underline-offset-4 hover:underline"
+          >
+            Add your interests in My Profile for better matches
+          </Link>
+        )}
       </div>
 
-      {visibleItems.length === 0 ? (
+      {loading ? (
+        <div className="space-y-4">
+          <p className="text-center font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
+            Matching your profile with live schemes… (first request may take ~50s while Render wakes up)
+          </p>
+          <SkeletonLoader count={6} />
+        </div>
+      ) : errorMsg ? (
+        <EmptyState
+          title="Could not load recommendations"
+          description={errorMsg}
+          actionLabel="Retry"
+          onAction={fetchMatches}
+        />
+      ) : recommended.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
-          description={t('common.tryDifferentFilter')}
+          description="No matching schemes were found for your current profile. Try updating your state or interests."
+          actionLabel="Edit Profile"
+          onAction={() => {}}
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visibleItems.map(({ scheme, evaluation }) => (
-            <SchemeCard key={scheme.id} scheme={scheme} evaluation={evaluation} />
+          {recommended.map((scheme) => (
+            <SchemeCard key={scheme.id} scheme={scheme} />
           ))}
         </div>
       )}

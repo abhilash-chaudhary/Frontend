@@ -1,166 +1,175 @@
-import { INITIAL_SCHEMES } from '../data/mockSchemes';
-import { simulateLatency } from './api';
+import { apiClient, buildSchemeKey, normalizeSourceToScheme, SUPPORTED_STATES } from './api';
 
-const SCHEMES_KEY = 'jansetu_schemes_v1';
-const SAVED_KEY_PREFIX = 'jansetu_saved_';
-const COMPARE_KEY_PREFIX = 'jansetu_compare_';
-const RECENT_KEY_PREFIX = 'jansetu_recent_';
+const DISCOVERY_QUERIES = [
+  'Ladli Behna Yojana Madhya Pradesh',
+  'scholarship scheme for students Madhya Pradesh Gujarat',
+  'farmer income support kisan yojana',
+  'women welfare pension health insurance scheme',
+  'Ayushman Bharat health cover scheme',
+];
 
-function loadSchemes() {
-  try {
-    const raw = localStorage.getItem(SCHEMES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+function dedupeSchemes(items) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const key = item.id || buildSchemeKey(item);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(item);
     }
-  } catch {
-    // ignore
   }
-  localStorage.setItem(SCHEMES_KEY, JSON.stringify(INITIAL_SCHEMES));
-  return INITIAL_SCHEMES;
+  return out;
 }
 
-function saveSchemes(list) {
-  localStorage.setItem(SCHEMES_KEY, JSON.stringify(list));
-}
-
-export function getLocalizedSchemeContent(scheme, lang = 'en') {
-  if (!scheme) return null;
-  if (lang === 'en') {
-    return {
-      title: scheme.title,
-      department: scheme.department,
-      shortDescription: scheme.shortDescription,
-      benefitsSummary: scheme.benefitsSummary,
-      isTranslated: true,
-    };
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  const translated = scheme.translations?.[lang];
-  if (translated) {
-    return {
-      title: translated.title || scheme.title,
-      department: translated.department || scheme.department,
-      shortDescription: translated.shortDescription || scheme.shortDescription,
-      benefitsSummary: translated.benefitsSummary || scheme.benefitsSummary,
-      isTranslated: true,
-    };
-  }
-  return {
-    title: scheme.title,
-    department: scheme.department,
-    shortDescription: scheme.shortDescription,
-    benefitsSummary: scheme.benefitsSummary,
-    isTranslated: false,
-  };
+  return copy;
 }
 
 export const schemeService = {
-  async getAllSchemes() {
-    await simulateLatency(120);
-    return loadSchemes();
-  },
+  /**
+   * Search schemes live from the Spring Boot backend (`POST /api/search`),
+   * which proxies the RAG service (`/v1/search`).
+   * Never uses hardcoded frontend scheme lists.
+   */
+  async searchSchemes({ query, state, scheme_name, top_k = 12 } = {}) {
+    const cleanQuery = (query || '').trim();
+    if (cleanQuery.length < 2) {
+      throw new Error('Please enter at least 2 characters to search.');
+    }
 
-  async getSchemeById(id) {
-    await simulateLatency(100);
-    return loadSchemes().find((s) => s.id === id) || null;
-  },
-
-  async createScheme(schemePayload) {
-    await simulateLatency(200);
-    const list = loadSchemes();
-    const id =
-      schemePayload.id ||
-      schemePayload.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '') +
-        '-' +
-        Math.floor(100 + Math.random() * 899);
-    const created = {
-      ...schemePayload,
-      id,
-      translations: schemePayload.translations || {},
-      faqs: schemePayload.faqs || [],
+    const body = {
+      query: cleanQuery,
+      top_k: Math.min(20, Math.max(1, top_k)),
     };
-    const next = [created, ...list];
-    saveSchemes(next);
-    return created;
+
+    // Only send `state` if it is one of the 10 exact backend-supported states
+    if (state && SUPPORTED_STATES.includes(state)) {
+      body.state = state;
+    }
+
+    if (scheme_name && scheme_name.trim()) {
+      body.scheme_name = scheme_name.trim();
+    }
+
+    try {
+      const { data } = await apiClient.post('/api/search', body);
+      const list = Array.isArray(data) ? data : Array.isArray(data?.sources) ? data.sources : [];
+      return dedupeSchemes(list.map((src, idx) => normalizeSourceToScheme(src, idx)));
+    } catch (err) {
+      const status = err?.response?.status;
+      const errCode = err?.response?.data?.error;
+      // Known mismatch between Minor-Project-Backend (expects { sources: [...] })
+      // and Minor-Project-RAG /v1/search (returns bare array [...]).
+      // Fall back to /api/chat, which returns matching RAG sources cleanly.
+      if (status === 502 || errCode === 'RAG_SERVICE_ERROR') {
+        const chatBody = {
+          question: `Tell me about government schemes for ${cleanQuery}`.slice(0, 1000),
+          language: 'en',
+        };
+        if (body.state) chatBody.state = body.state;
+        if (body.scheme_name) chatBody.scheme_name = body.scheme_name;
+
+        const { data: chatData } = await apiClient.post('/api/chat', chatBody);
+        const sources = Array.isArray(chatData?.sources) ? chatData.sources : [];
+        return dedupeSchemes(sources.map((src, idx) => normalizeSourceToScheme(src, idx)));
+      }
+      throw err;
+    }
   },
 
-  async updateScheme(id, updates) {
-    await simulateLatency(200);
-    const list = loadSchemes();
-    const next = list.map((s) => (s.id === id ? { ...s, ...updates } : s));
-    saveSchemes(next);
-    return next.find((s) => s.id === id);
+  /**
+   * Fetch a random selection of schemes from backend + RAG for the citizen dashboard.
+   */
+  async getRandomSchemes({ state, limit = 6 } = {}) {
+    const query = DISCOVERY_QUERIES[Math.floor(Math.random() * DISCOVERY_QUERIES.length)];
+    const results = await this.searchSchemes({ query, state, top_k: Math.max(limit, 8) });
+    return shuffle(results).slice(0, limit);
   },
 
-  async deleteScheme(id) {
-    await simulateLatency(150);
-    const next = loadSchemes().filter((s) => s.id !== id);
-    saveSchemes(next);
+  /**
+   * Fetch recommended schemes by comparing citizen profile data (state + interests)
+   * against backend/RAG scheme data.
+   */
+  async getRecommendedSchemes({ user, limit = 12 } = {}) {
+    const parts = [];
+    if (user?.interests?.trim()) {
+      parts.push(user.interests.trim());
+    }
+    if (user?.state && SUPPORTED_STATES.includes(user.state)) {
+      parts.push(`eligible government schemes in ${user.state}`);
+    }
+    if (parts.length === 0) {
+      parts.push('government welfare scholarship farmer women health schemes');
+    }
+
+    const query = parts.join(' ').slice(0, 950);
+    return this.searchSchemes({
+      query,
+      state: user?.state && SUPPORTED_STATES.includes(user.state) ? user.state : undefined,
+      top_k: Math.min(20, limit),
+    });
+  },
+
+  /**
+   * Saved schemes API (`GET /api/saved-schemes`, `POST /api/saved-schemes`, `DELETE /api/saved-schemes/{id}`).
+   */
+  async getSavedSchemes(limit = 100) {
+    const { data } = await apiClient.get('/api/saved-schemes', { params: { limit } });
+    const list = Array.isArray(data) ? data : [];
+    return list.map((item, idx) =>
+      normalizeSourceToScheme(
+        {
+          savedId: item.id,
+          scheme_name: item.schemeName,
+          state: item.state,
+          title: item.title,
+          url: item.url,
+          snippet: item.snippet,
+          savedOn: item.savedOn,
+        },
+        idx
+      )
+    );
+  },
+
+  async saveScheme(scheme) {
+    const body = {
+      schemeName: scheme.scheme_name || scheme.title,
+      ...(scheme.state && SUPPORTED_STATES.includes(scheme.state) ? { state: scheme.state } : {}),
+      ...(scheme.title ? { title: scheme.title } : {}),
+      ...(scheme.url && /^https?:\/\//i.test(scheme.url) ? { url: scheme.url } : {}),
+      ...(scheme.snippet ? { snippet: scheme.snippet } : {}),
+    };
+    const { data } = await apiClient.post('/api/saved-schemes', body);
+    return normalizeSourceToScheme({
+      savedId: data.id,
+      scheme_name: data.schemeName,
+      state: data.state,
+      title: data.title,
+      url: data.url,
+      snippet: data.snippet,
+      savedOn: data.savedOn,
+    });
+  },
+
+  async removeSavedScheme(savedBackendId) {
+    await apiClient.delete(`/api/saved-schemes/${savedBackendId}`);
     return true;
   },
-
-  getSavedSchemeIds(userId = 'guest') {
-    try {
-      return JSON.parse(localStorage.getItem(`${SAVED_KEY_PREFIX}${userId}`) || '[]');
-    } catch {
-      return [];
-    }
-  },
-
-  toggleSaveScheme(userId = 'guest', schemeId) {
-    const current = this.getSavedSchemeIds(userId);
-    const exists = current.some((item) => item.id === schemeId);
-    const next = exists
-      ? current.filter((item) => item.id !== schemeId)
-      : [{ id: schemeId, savedAt: new Date().toISOString() }, ...current];
-    localStorage.setItem(`${SAVED_KEY_PREFIX}${userId}`, JSON.stringify(next));
-    return next;
-  },
-
-  getCompareIds(userId = 'guest') {
-    try {
-      return JSON.parse(localStorage.getItem(`${COMPARE_KEY_PREFIX}${userId}`) || '[]');
-    } catch {
-      return [];
-    }
-  },
-
-  toggleCompareScheme(userId = 'guest', schemeId) {
-    const current = this.getCompareIds(userId);
-    if (current.includes(schemeId)) {
-      const next = current.filter((id) => id !== schemeId);
-      localStorage.setItem(`${COMPARE_KEY_PREFIX}${userId}`, JSON.stringify(next));
-      return { ids: next, added: false, limitReached: false };
-    }
-    if (current.length >= 3) {
-      return { ids: current, added: false, limitReached: true };
-    }
-    const next = [...current, schemeId];
-    localStorage.setItem(`${COMPARE_KEY_PREFIX}${userId}`, JSON.stringify(next));
-    return { ids: next, added: true, limitReached: false };
-  },
-
-  removeCompareScheme(userId = 'guest', schemeId) {
-    const next = this.getCompareIds(userId).filter((id) => id !== schemeId);
-    localStorage.setItem(`${COMPARE_KEY_PREFIX}${userId}`, JSON.stringify(next));
-    return next;
-  },
-
-  getRecentlyViewedIds(userId = 'guest') {
-    try {
-      return JSON.parse(localStorage.getItem(`${RECENT_KEY_PREFIX}${userId}`) || '[]');
-    } catch {
-      return [];
-    }
-  },
-
-  recordRecentlyViewed(userId = 'guest', schemeId) {
-    const current = this.getRecentlyViewedIds(userId).filter((id) => id !== schemeId);
-    const next = [schemeId, ...current].slice(0, 6);
-    localStorage.setItem(`${RECENT_KEY_PREFIX}${userId}`, JSON.stringify(next));
-    return next;
-  },
 };
+
+export function getLocalizedSchemeContent(scheme) {
+  if (!scheme) return null;
+  return {
+    title: scheme.scheme_name || scheme.title || 'Untitled Scheme',
+    department: scheme.state ? `${scheme.state} Government` : 'Government Scheme',
+    shortDescription: scheme.snippet || '',
+    benefitsSummary: scheme.verified_on ? `Verified: ${scheme.verified_on}` : '',
+    isTranslated: true,
+  };
+}

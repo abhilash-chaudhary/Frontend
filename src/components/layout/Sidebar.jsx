@@ -1,20 +1,15 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Bell,
   Bookmark,
   Bot,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
-  GitCompare,
   LayoutDashboard,
   LogOut,
   Search,
-  Settings,
   Sparkles,
   User,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -48,9 +43,6 @@ function NavItem({ item, collapsed, isMobile, onNavigate }) {
           {item.badge}
         </span>
       ) : null}
-      {collapsed && !isMobile && item.badge ? (
-        <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" />
-      ) : null}
     </NavLink>
   );
 }
@@ -58,59 +50,21 @@ function NavItem({ item, collapsed, isMobile, onNavigate }) {
 export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
-  const { unreadCount, compareIds, savedIds } = usePortal();
+  const { savedIds } = usePortal();
   const navigate = useNavigate();
 
-  const groups = [
+  const items = [
+    { to: '/dashboard', label: t('dashboard.menu.overview'), icon: LayoutDashboard, end: true },
+    { to: '/dashboard/profile', label: t('dashboard.menu.myProfile'), icon: User },
+    { to: '/dashboard/recommended', label: t('dashboard.menu.recommended'), icon: Sparkles },
+    { to: '/schemes', label: t('dashboard.menu.browseAll'), icon: Search },
     {
-      label: 'Workspace',
-      items: [
-        { to: '/dashboard', label: t('dashboard.menu.overview'), icon: LayoutDashboard, end: true },
-        { to: '/dashboard/profile', label: t('dashboard.menu.myProfile'), icon: User },
-        {
-          to: '/dashboard/complete-profile',
-          label: t('dashboard.menu.completeProfile'),
-          icon: UserCheck,
-        },
-        { to: '/dashboard/recommended', label: t('dashboard.menu.recommended'), icon: Sparkles },
-      ],
+      to: '/dashboard/saved',
+      label: t('dashboard.menu.saved'),
+      icon: Bookmark,
+      badge: savedIds.length || null,
     },
-    {
-      label: 'Scheme library',
-      items: [
-        { to: '/schemes', label: t('dashboard.menu.browseAll'), icon: Search },
-        {
-          to: '/dashboard/saved',
-          label: t('dashboard.menu.saved'),
-          icon: Bookmark,
-          badge: savedIds.length || null,
-        },
-        {
-          to: '/dashboard/compare',
-          label: t('dashboard.menu.compare'),
-          icon: GitCompare,
-          badge: compareIds.length || null,
-        },
-        {
-          to: '/dashboard/applications',
-          label: t('dashboard.menu.applications'),
-          icon: ClipboardCheck,
-        },
-      ],
-    },
-    {
-      label: 'Citizen support',
-      items: [
-        {
-          to: '/dashboard/notifications',
-          label: t('dashboard.menu.notifications'),
-          icon: Bell,
-          badge: unreadCount || null,
-        },
-        { to: '/dashboard/assistant', label: t('dashboard.menu.assistant'), icon: Bot },
-        { to: '/dashboard/settings', label: t('dashboard.menu.settings'), icon: Settings },
-      ],
-    },
+    { to: '/dashboard/assistant', label: t('dashboard.menu.assistant'), icon: Bot },
   ];
 
   const handleLogout = () => {
@@ -118,7 +72,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
     navigate('/');
   };
 
-  const initials = (user?.name || 'Citizen')
+  const initials = (user?.name || 'C')
     .split(' ')
     .map((n) => n[0])
     .slice(0, 2)
@@ -130,7 +84,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
       <div className="flex h-[52px] items-center justify-between border-b border-line px-4">
         {(!collapsed || isMobile) && (
           <span className="font-mono text-[8.5px] font-medium uppercase tracking-micro text-faint">
-            Citizen desk
+            Citizen Profile
           </span>
         )}
         {isMobile ? (
@@ -149,49 +103,32 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             aria-label="Toggle sidebar"
             className="mx-auto rounded-[2px] p-1 text-faint transition-colors hover:bg-raised hover:text-ink"
           >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" />
-            )}
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-5" aria-label="Citizen workspace navigation">
-        {groups.map((group, groupIndex) => (
-          <div key={group.label} className={groupIndex > 0 ? 'mt-5' : ''}>
-            {(!collapsed || isMobile) && (
-              <p className="mb-2 px-3 font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-faint">
-                {group.label}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <NavItem
-                  key={item.to}
-                  item={item}
-                  collapsed={collapsed}
-                  isMobile={isMobile}
-                  onNavigate={onCloseMobile}
-                />
-              ))}
-            </div>
-          </div>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-5" aria-label="Citizen workspace">
+        {items.map((item) => (
+          <NavItem
+            key={item.to}
+            item={item}
+            collapsed={collapsed}
+            isMobile={isMobile}
+            onNavigate={onCloseMobile}
+          />
         ))}
       </nav>
 
       <div className="border-t border-line px-2.5 py-3">
-        {(!collapsed || isMobile) ? (
+        {!collapsed || isMobile ? (
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-brand font-mono text-[10px] font-medium text-white">
               {initials}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-medium text-ink">{user?.name}</p>
-              <p className="truncate font-mono text-[8px] uppercase tracking-[0.08em] text-faint">
-                {user?.userId}
-              </p>
+              <p className="truncate text-[10px] text-faint">{user?.email}</p>
             </div>
             <button
               type="button"
@@ -220,11 +157,11 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
   return (
     <>
       <aside
-        className={`hidden shrink-0 border-r border-line bg-surface transition-[width] duration-200 lg:block no-print ${
-          collapsed ? 'w-[76px]' : 'w-[264px]'
+        className={`no-print hidden shrink-0 border-r border-line bg-surface transition-[width] duration-200 lg:block ${
+          collapsed ? 'w-[72px]' : 'w-[248px]'
         }`}
       >
-        <div className="sticky top-[108px] h-[calc(100vh-108px)] overflow-y-auto">
+        <div className="sticky top-[74px] h-[calc(100vh-74px)] overflow-y-auto">
           {renderContent(false)}
         </div>
       </aside>
@@ -232,7 +169,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-[#0B1713]/60" onClick={onCloseMobile} />
-          <aside className="relative z-10 h-full w-[280px] border-r border-line bg-surface shadow-soft">
+          <aside className="relative z-10 h-full w-[264px] border-r border-line bg-surface shadow-soft">
             {renderContent(true)}
           </aside>
         </div>

@@ -12,8 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import { assistantService } from '../../services/assistantService';
-import { USE_MOCK_BACKEND } from '../../services/api';
 
 function buildWelcomeMessage(text) {
   return {
@@ -28,11 +28,13 @@ function buildWelcomeMessage(text) {
 export function FloatingRagChat() {
   const { t } = useTranslation();
   const { language } = useLanguage();
+  const { user } = useAuth();
   const { pathname } = useLocation();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState(() => [
     buildWelcomeMessage(t('assistant.greeting')),
   ]);
@@ -88,6 +90,7 @@ export function FloatingRagChat() {
 
   const handleReset = () => {
     setMessages([buildWelcomeMessage(t('assistant.greeting'))]);
+    setConversationId(null);
     setInput('');
   };
 
@@ -110,8 +113,13 @@ export function FloatingRagChat() {
       const reply = await assistantService.sendMessage({
         query,
         lang: language,
-        history: nextHistory.filter((m) => m.id !== 'welcome'),
+        state: user?.state || undefined,
+        conversationId,
       });
+
+      if (reply.conversationId) {
+        setConversationId(reply.conversationId);
+      }
 
       setMessages((prev) => [
         ...prev,
@@ -120,29 +128,34 @@ export function FloatingRagChat() {
           role: 'assistant',
           text:
             reply.text ||
-            'I received your question, but the assistant returned an empty response.',
+            (reply.grounded === false
+              ? 'No verified information was found for this question.'
+              : 'I received your question, but the assistant returned an empty response.'),
+          ungrounded: reply.grounded === false,
           recommendations: reply.recommendations || [],
           sources: reply.sources || [],
-          includeDocuments: reply.includeDocuments,
         },
       ]);
     } catch (err) {
       const status = err?.response?.status;
+      const backendError = err?.response?.data?.error;
+      const backendMessage = err?.response?.data?.message;
       let errMsg =
+        backendMessage ||
         err?.response?.data?.detail ||
-        err?.response?.data?.message ||
         err?.message ||
         'Unable to connect to the assistant right now. Please try again.';
 
-      if (status === 401) {
+      if (status === 401 && backendError !== 'UNAUTHORIZED_RESOURCE_ACCESS') {
         errMsg =
-          'Backend requires authentication (401 Unauthorized). Please sign in or allow public access on the backend endpoint.';
+          'Please sign in to use the AI assistant (401 Unauthorized).';
       } else if (status === 403) {
         errMsg =
           'Access blocked by backend (403 Forbidden). Please check backend CORS and security settings.';
       } else if (status === 502 || status === 503) {
-        errMsg =
-          'RAG service is currently unavailable (502/503). Please check that the Render service is deployed and running.';
+        errMsg = backendMessage
+          ? `${backendMessage}${backendError ? ` (${status} ${backendError})` : ` (${status})`}`
+          : `RAG service error (${status}). Please try again in a moment.`;
       } else if (err?.code === 'ERR_NETWORK') {
         errMsg =
           'Network / CORS error: backend did not allow this frontend origin. Please check backend CORS configuration.';
@@ -189,7 +202,7 @@ export function FloatingRagChat() {
                   {t('assistant.title', 'JanSetu Assistant')}
                 </h2>
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/75">
-                  {USE_MOCK_BACKEND ? 'Demo mode · Ready for RAG' : 'RAG Connected'}
+                  Backend &amp; RAG
                 </p>
               </div>
             </div>
@@ -299,25 +312,26 @@ export function FloatingRagChat() {
                                 ))}
                               </ul>
                             )}
-                            {(rec.id || rec.officialUrl) && (
+                            {(rec.id || rec.url) && (
                               <div className="mt-2 flex items-center gap-3 border-t border-line pt-1.5">
                                 {rec.id && (
                                   <Link
                                     to={`/schemes/${rec.id}`}
+                                    state={{ scheme: rec.scheme }}
                                     onClick={() => setIsOpen(false)}
                                     className="font-mono text-[8.5px] font-medium uppercase tracking-[0.1em] text-brand-ink hover:underline"
                                   >
                                     {t('common.viewDetails')} →
                                   </Link>
                                 )}
-                                {rec.officialUrl && (
+                                {rec.url && /^https?:\/\//i.test(rec.url) && (
                                   <a
-                                    href={rec.officialUrl}
+                                    href={rec.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.1em] text-muted hover:text-ink"
+                                    className="inline-flex items-center gap-1 font-mono text-[8.5px] font-medium uppercase tracking-[0.1em] text-accent hover:underline"
                                   >
-                                    <span>Official</span>
+                                    <span>Apply</span>
                                     <ExternalLink className="h-2.5 w-2.5" />
                                   </a>
                                 )}
@@ -328,7 +342,7 @@ export function FloatingRagChat() {
                       </div>
                     )}
 
-                    {/* Optional RAG sources */}
+                    {/* Optional RAG sources (no raw government URLs — link on Apply button only) */}
                     {msg.sources?.length > 0 && (
                       <div className="mt-2 rounded-[4px] border border-line bg-raised/60 p-2 text-left">
                         <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-faint">
@@ -337,19 +351,10 @@ export function FloatingRagChat() {
                         <ul className="mt-1 space-y-1">
                           {msg.sources.map((src, idx) => (
                             <li key={idx} className="text-[10.5px] text-muted">
-                              {src.url ? (
-                                <a
-                                  href={src.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-brand-ink hover:underline"
-                                >
-                                  <span>{src.title || src.url}</span>
-                                  <ExternalLink className="h-2.5 w-2.5" />
-                                </a>
-                              ) : (
-                                <span>{src.title || src.snippet}</span>
-                              )}
+                              <span>
+                                {src.scheme_name || src.title}
+                                {src.state ? ` (${src.state})` : ''}
+                              </span>
                             </li>
                           ))}
                         </ul>

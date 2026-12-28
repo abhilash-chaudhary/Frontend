@@ -1,145 +1,159 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext';
 import { schemeService } from '../services/schemeService';
-import { notificationService } from '../services/notificationService';
-import { applicationService } from '../services/applicationService';
 
 const PortalContext = createContext(null);
 
 export function PortalProvider({ children }) {
-  const { user } = useAuth();
-  const { t } = useTranslation();
-  const userKey = user?.userId || 'guest';
+  const { isAuthenticated } = useAuth();
 
+  // All schemes come strictly from Backend + RAG — never hardcoded!
   const [schemes, setSchemes] = useState([]);
-  const [schemesLoading, setSchemesLoading] = useState(true);
-  const [savedItems, setSavedItems] = useState([]);
-  const [compareIds, setCompareIds] = useState([]);
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [applications, setApplications] = useState([]);
+  const [schemesLoading, setSchemesLoading] = useState(false);
+  const [schemesError, setSchemesError] = useState('');
+  const [savedSchemes, setSavedSchemes] = useState([]);
+  const [savedLoading, setSavedLoading] = useState(false);
 
-  const refreshSchemes = useCallback(async () => {
-    setSchemesLoading(true);
-    try {
-      const list = await schemeService.getAllSchemes();
-      setSchemes(list);
-    } finally {
-      setSchemesLoading(false);
+  const loadSavedSchemes = useCallback(async () => {
+    if (!isAuthenticated) {
+      setSavedSchemes([]);
+      return;
     }
+    setSavedLoading(true);
+    try {
+      const list = await schemeService.getSavedSchemes();
+      setSavedSchemes(list);
+    } catch {
+      // Keep existing saved state silently if backend is offline
+    } finally {
+      setSavedLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    loadSavedSchemes();
+  }, [loadSavedSchemes]);
+
+  const cacheSchemes = useCallback((items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    setSchemes((prev) => {
+      const map = new Map(prev.map((s) => [s.id, s]));
+      items.forEach((s) => {
+        if (s?.id) map.set(s.id, s);
+      });
+      return Array.from(map.values());
+    });
   }, []);
 
-  const refreshUserPortalState = useCallback(async () => {
-    setSavedItems(schemeService.getSavedSchemeIds(userKey));
-    setCompareIds(schemeService.getCompareIds(userKey));
-    setRecentlyViewedIds(schemeService.getRecentlyViewedIds(userKey));
-    const [notifs, apps] = await Promise.all([
-      notificationService.getAll('global'),
-      user ? applicationService.getApplications(user.userId) : Promise.resolve([]),
-    ]);
-    setNotifications(notifs);
-    setApplications(apps);
-  }, [user, userKey]);
-
-  useEffect(() => {
-    refreshSchemes();
-  }, [refreshSchemes]);
-
-  useEffect(() => {
-    refreshUserPortalState();
-  }, [refreshUserPortalState]);
-
-  const toggleSave = (schemeId) => {
-    const next = schemeService.toggleSaveScheme(userKey, schemeId);
-    setSavedItems(next);
-    const isNowSaved = next.some((i) => i.id === schemeId);
-    toast.success(isNowSaved ? t('schemes.savedScheme') : t('common.delete'));
-  };
-
-  const toggleCompare = (schemeId) => {
-    const res = schemeService.toggleCompareScheme(userKey, schemeId);
-    setCompareIds(res.ids);
-    if (res.limitReached) {
-      toast.warning(t('schemes.compareLimit'));
-    } else if (res.added) {
-      toast.success(t('schemes.addedToCompare'));
-    }
-  };
-
-  const removeCompare = (schemeId) => {
-    setCompareIds(schemeService.removeCompareScheme(userKey, schemeId));
-  };
-
-  const recordView = (schemeId) => {
-    setRecentlyViewedIds(schemeService.recordRecentlyViewed(userKey, schemeId));
-  };
-
-  const markNotifRead = async (id) => {
-    const next = await notificationService.markAsRead('global', id);
-    setNotifications(next);
-  };
-
-  const markAllNotifsRead = async () => {
-    const next = await notificationService.markAllRead('global');
-    setNotifications(next);
-  };
-
-  const deleteNotif = async (id) => {
-    const next = await notificationService.remove('global', id);
-    setNotifications(next);
-  };
-
-  const addApplication = async (payload) => {
-    if (!user) return;
-    const next = await applicationService.addApplication(user.userId, payload);
-    setApplications(next);
-  };
-
-  const updateApplication = async (appId, updates) => {
-    if (!user) return;
-    const next = await applicationService.updateApplication(user.userId, appId, updates);
-    setApplications(next);
-  };
-
-  const deleteApplication = async (appId) => {
-    if (!user) return;
-    const next = await applicationService.deleteApplication(user.userId, appId);
-    setApplications(next);
-  };
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  return (
-    <PortalContext.Provider
-      value={{
-        schemes,
-        schemesLoading,
-        refreshSchemes,
-        savedItems,
-        savedIds: savedItems.map((s) => s.id),
-        toggleSave,
-        compareIds,
-        toggleCompare,
-        removeCompare,
-        recentlyViewedIds,
-        recordView,
-        notifications,
-        unreadCount,
-        markNotifRead,
-        markAllNotifsRead,
-        deleteNotif,
-        refreshNotifications: refreshUserPortalState,
-        applications,
-        addApplication,
-        updateApplication,
-        deleteApplication,
-      }}
-    >
-      {children}
-    </PortalContext.Provider>
+  const searchSchemes = useCallback(
+    async ({ query, state, top_k = 12 }) => {
+      setSchemesLoading(true);
+      setSchemesError('');
+      try {
+        const results = await schemeService.searchSchemes({ query, state, top_k });
+        cacheSchemes(results);
+        return results;
+      } catch (err) {
+        const status = err?.response?.status;
+        let msg = err?.response?.data?.message || err?.message || 'Unable to fetch schemes.';
+        if (err?.code === 'ECONNABORTED') {
+          msg = 'The backend took too long to respond (Render free-tier cold start). Please retry in a moment.';
+        } else if (err?.code === 'ERR_NETWORK') {
+          msg = 'Network / CORS error reaching the backend. If the backend is waking up on Render, wait a few seconds and retry.';
+        } else if (status === 401) {
+          msg = 'Please sign in to search schemes from the backend.';
+        } else if (status === 502 || status === 503) {
+          msg = 'Scheme service is warming up or temporarily unavailable. Please try again.';
+        }
+        setSchemesError(msg);
+        throw new Error(msg);
+      } finally {
+        setSchemesLoading(false);
+      }
+    },
+    [cacheSchemes]
   );
+
+  const findSchemeById = useCallback(
+    (id) => schemes.find((s) => s.id === id) || savedSchemes.find((s) => s.id === id) || null,
+    [schemes, savedSchemes]
+  );
+
+  const savedIds = useMemo(() => savedSchemes.map((s) => s.id), [savedSchemes]);
+
+  const toggleSave = useCallback(
+    async (schemeOrId) => {
+      const scheme = typeof schemeOrId === 'string' ? findSchemeById(schemeOrId) : schemeOrId;
+      if (!scheme) return;
+
+      if (!isAuthenticated) {
+        toast.info('Please log in to save schemes to your profile.');
+        return;
+      }
+
+      const existing = savedSchemes.find((s) => s.id === scheme.id);
+      if (existing && existing.backendId) {
+        try {
+          await schemeService.removeSavedScheme(existing.backendId);
+          setSavedSchemes((prev) => prev.filter((s) => s.id !== scheme.id));
+          toast.success('Scheme removed from saved list.');
+        } catch (err) {
+          toast.error(err?.response?.data?.message || 'Could not remove saved scheme.');
+        }
+      } else {
+        try {
+          const saved = await schemeService.saveScheme(scheme);
+          setSavedSchemes((prev) => [saved, ...prev.filter((s) => s.id !== saved.id)]);
+          toast.success('Scheme saved to your profile.');
+        } catch (err) {
+          toast.error(err?.response?.data?.message || 'Could not save scheme.');
+        }
+      }
+    },
+    [findSchemeById, isAuthenticated, savedSchemes]
+  );
+
+  const value = useMemo(
+    () => ({
+      schemes,
+      schemesLoading,
+      schemesError,
+      searchSchemes,
+      cacheSchemes,
+      findSchemeById,
+      savedSchemes,
+      savedItems: savedSchemes.map((s) => ({ id: s.id, savedAt: s.savedOn, scheme: s })),
+      savedIds,
+      savedLoading,
+      loadSavedSchemes,
+      toggleSave,
+      // Kept as safe no-ops for any secondary legacy view
+      compareIds: [],
+      toggleCompare: () => {},
+      removeCompare: () => {},
+      recentlyViewedIds: [],
+      recordView: () => {},
+      notifications: [],
+      unreadCount: 0,
+      applications: [],
+    }),
+    [
+      schemes,
+      schemesLoading,
+      schemesError,
+      searchSchemes,
+      cacheSchemes,
+      findSchemeById,
+      savedSchemes,
+      savedIds,
+      savedLoading,
+      loadSavedSchemes,
+      toggleSave,
+    ]
+  );
+
+  return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }
 
 export function usePortal() {

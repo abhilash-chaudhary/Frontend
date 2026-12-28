@@ -1,7 +1,5 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../services/authService';
-import { profileService } from '../services/profileService';
-import { computeProfileCompletion } from '../services/eligibilityService';
 
 const AuthContext = createContext(null);
 
@@ -9,12 +7,39 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getCurrentSession()?.user || null);
   const [loading, setLoading] = useState(false);
 
-  const profileCompletion = useMemo(
-    () => computeProfileCompletion(user?.profile),
-    [user?.profile]
-  );
+  // Refresh profile from Spring Boot backend when session exists
+  useEffect(() => {
+    const session = authService.getCurrentSession();
+    if (!session?.access_token) return;
+    authService
+      .fetchBackendProfile()
+      .then((fresh) => {
+        if (fresh) setUser(fresh);
+      })
+      .catch(() => {
+        // Keep cached session user if backend is cold-starting or temporarily offline
+      });
+  }, []);
 
-  const login = async (credentials) => {
+  const profileCompletion = useMemo(() => {
+    if (!user) return { percentage: 0, status: 'incomplete', missingFields: [] };
+    const checks = [
+      { key: 'name', ok: Boolean(user.name?.trim()) },
+      { key: 'email', ok: Boolean(user.email?.trim()) },
+      { key: 'state', ok: Boolean(user.state?.trim()) },
+      { key: 'interests', ok: Boolean(user.interests?.trim()) },
+    ];
+    const done = checks.filter((c) => c.ok).length;
+    const percentage = Math.round((done / checks.length) * 100);
+    const missingFields = checks.filter((c) => !c.ok).map((c) => c.key);
+    return {
+      percentage,
+      status: percentage === 100 ? 'complete' : percentage >= 50 ? 'partial' : 'incomplete',
+      missingFields,
+    };
+  }, [user]);
+
+  const login = useCallback(async (credentials) => {
     setLoading(true);
     try {
       const loggedInUser = await authService.login(credentials);
@@ -23,75 +48,53 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const signup = async (payload) => {
+  const signup = useCallback(async (payload) => {
     setLoading(true);
     try {
-      const created = await authService.signup(payload);
-      setUser(created);
-      return created;
+      const result = await authService.signup(payload);
+      if (result.user) {
+        setUser(result.user);
+      }
+      return result;
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     authService.logout();
     setUser(null);
-  };
+  }, []);
 
-  const updateProfile = async (updatedProfile) => {
-    if (!user) return null;
-    const saved = await profileService.saveProfile(user.userId, updatedProfile);
-    const updatedUser = {
-      ...user,
-      name: saved.personal?.fullName || user.name,
-      profile: saved,
-    };
-    setUser(updatedUser);
-    // Sync active session storage user snapshot
-    const sessionRaw = sessionStorage.getItem('jansetu_session') || localStorage.getItem('jansetu_session');
-    if (sessionRaw) {
-      const storage = sessionStorage.getItem('jansetu_session') ? sessionStorage : localStorage;
-      const session = JSON.parse(sessionRaw);
-      storage.setItem('jansetu_session', JSON.stringify({ ...session, user: updatedUser }));
+  const updateProfile = useCallback(async (updates) => {
+    setLoading(true);
+    try {
+      const updatedUser = await authService.updateProfile(updates);
+      setUser(updatedUser);
+      return updatedUser;
+    } finally {
+      setLoading(false);
     }
-    return saved;
-  };
+  }, []);
 
-  const updateAccount = async (updates) => {
-    if (!user) return null;
-    const updatedUser = await authService.updateAccountSettings(user.userId, updates);
-    setUser(updatedUser);
-    return updatedUser;
-  };
-
-  const deleteAccount = async () => {
-    if (!user) return;
-    await authService.deleteAccount(user.userId);
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        isAdmin: user?.role === 'admin',
-        loading,
-        profileCompletion,
-        login,
-        signup,
-        logout,
-        updateProfile,
-        updateAccount,
-        deleteAccount,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isAdmin: false, // Citizen profiles only
+      loading,
+      profileCompletion,
+      login,
+      signup,
+      logout,
+      updateProfile,
+    }),
+    [user, loading, profileCompletion, login, signup, logout, updateProfile]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
