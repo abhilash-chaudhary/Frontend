@@ -13,7 +13,7 @@ import { SkeletonLoader } from '../../components/common/Loader';
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, profileCompletion } = useAuth();
   const { cacheSchemes } = usePortal();
 
   const [randomSchemes, setRandomSchemes] = useState([]);
@@ -73,6 +73,29 @@ export function DashboardPage() {
           </div>
         }
       />
+
+      {/* Compact backend-driven Profile Completion bar */}
+      <Link
+        to="/dashboard/profile"
+        className="block border border-line bg-surface p-4 transition-colors hover:border-ink/30"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[9px] font-medium uppercase tracking-micro text-muted">
+            Profile Completion {profileCompletion.completed ? '· Complete' : ''}
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-brand-ink">
+            {profileCompletion.percentage}%
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-[2px] bg-raised">
+          <div
+            className={`h-full transition-all duration-500 ${
+              profileCompletion.completed ? 'bg-emerald-600' : 'bg-brand'
+            }`}
+            style={{ width: `${profileCompletion.percentage}%` }}
+          />
+        </div>
+      </Link>
 
       {/* Random Schemes from Backend + RAG */}
       <section>

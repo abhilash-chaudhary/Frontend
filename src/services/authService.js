@@ -41,8 +41,8 @@ function getPrefs(userId) {
 function savePrefs(userId, prefs) {
   if (!userId) return prefs;
   const next = {
-    state: prefs?.state || '',
-    interests: prefs?.interests || '',
+    state: prefs?.state ?? '',
+    interests: prefs?.interests ?? '',
   };
   localStorage.setItem(`${PREFS_KEY_PREFIX}${userId}`, JSON.stringify(next));
   return next;
@@ -88,7 +88,10 @@ async function supabaseRequest(path, { method = 'POST', body, accessToken } = {}
 function mapUser(supabaseUser, profile = null) {
   const id = profile?.id || supabaseUser?.id || '';
   const prefs = getPrefs(id);
-  return {
+
+  // Merge expanded backend profile fields (ProfileResponse.java)
+  const merged = {
+    ...(profile || {}),
     id,
     userId: id,
     name:
@@ -98,16 +101,86 @@ function mapUser(supabaseUser, profile = null) {
       'Citizen',
     email: profile?.email || supabaseUser?.email || '',
     role: 'citizen',
-    state: prefs.state || '',
+    state: profile?.state || prefs.state || '',
     interests: prefs.interests || '',
+    profileCompleted: Boolean(profile?.profileCompleted),
+    profileCompletionPercentage:
+      typeof profile?.profileCompletionPercentage === 'number'
+        ? profile.profileCompletionPercentage
+        : 0,
   };
+
+  return merged;
+}
+
+/**
+ * Strip empty strings / null / undefined so backend `PUT /api/profile`
+ * performs clean partial updates without rejecting blank optional inputs.
+ */
+function cleanProfilePayload(raw) {
+  const payload = {};
+  const numericFields = new Set([
+    'annualFamilyIncome',
+    'personalAnnualIncome',
+    'householdSize',
+    'earningMembers',
+    'dependants',
+    'childrenCount',
+    'elderlyMembers',
+    'disabilityPercentage',
+    'landAreaInAcres',
+  ]);
+
+  Object.entries(raw || {}).forEach(([key, value]) => {
+    if (
+      key === 'id' ||
+      key === 'userId' ||
+      key === 'role' ||
+      key === 'interests' ||
+      key === 'profileCompleted' ||
+      key === 'profileCompletionPercentage' ||
+      key === 'createdAt' ||
+      key === 'updatedAt'
+    ) {
+      return;
+    }
+
+    if (value === undefined || value === null || value === '') return;
+
+    if (numericFields.has(key)) {
+      const num = Number(value);
+      if (!Number.isNaN(num)) {
+        payload[key] = num;
+      }
+      return;
+    }
+
+    if (typeof value === 'boolean') {
+      payload[key] = value;
+      return;
+    }
+
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed) payload[key] = trimmed;
+    }
+  });
+
+  return payload;
 }
 
 export const authService = {
   getCurrentSession() {
     const session = readRawSession();
     if (!session?.access_token) return null;
-    const user = session.user ? { ...session.user, ...getPrefs(session.user.id) } : null;
+    const prefs = getPrefs(session.user?.id);
+    const user = session.user
+      ? {
+          ...session.user,
+          state: session.user.state || prefs.state || '',
+          interests: prefs.interests || '',
+        }
+      : null;
     return { ...session, user };
   },
 
@@ -117,10 +190,7 @@ export const authService = {
     if (session) {
       const updatedUser = mapUser(session.supabaseUser || session.user, data);
       const storage = localStorage.getItem(SESSION_KEY) ? localStorage : sessionStorage;
-      storage.setItem(
-        SESSION_KEY,
-        JSON.stringify({ ...session, user: updatedUser })
-      );
+      storage.setItem(SESSION_KEY, JSON.stringify({ ...session, user: updatedUser }));
       return updatedUser;
     }
     return mapUser(null, data);
@@ -159,7 +229,6 @@ export const authService = {
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    // Exact Supabase Auth signup fields used by backend: email, password, user_metadata.full_name
     const redirectTo =
       typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
     const signupPath = redirectTo
@@ -176,9 +245,10 @@ export const authService = {
       },
     });
 
-    // If email confirmation is disabled, Supabase returns access_token immediately
     if (data.access_token) {
-      const initialUser = mapUser(data.user || { email: cleanEmail, user_metadata: { full_name: cleanName } });
+      const initialUser = mapUser(
+        data.user || { email: cleanEmail, user_metadata: { full_name: cleanName } }
+      );
       const session = {
         access_token: data.access_token,
         refresh_token: data.refresh_token,
@@ -204,17 +274,18 @@ export const authService = {
     };
   },
 
-  async updateProfile({ name, email, state, interests }) {
+  async updateProfile(updates) {
     const session = readRawSession();
     const userId = session?.user?.id;
 
-    // Update local match preferences (used for RAG recommendation queries)
-    const savedPrefs = savePrefs(userId, { state, interests });
+    // Save local RAG interest hint alongside backend state
+    const existingPrefs = getPrefs(userId);
+    const savedPrefs = savePrefs(userId, {
+      state: updates?.state ?? existingPrefs.state,
+      interests: updates?.interests ?? existingPrefs.interests,
+    });
 
-    // Update exact backend profile fields (PUT /api/profile -> { name?, email? })
-    const payload = {};
-    if (typeof name === 'string' && name.trim()) payload.name = name.trim();
-    if (typeof email === 'string' && email.trim()) payload.email = email.trim().toLowerCase();
+    const payload = cleanProfilePayload(updates);
 
     let backendProfile = null;
     if (Object.keys(payload).length > 0 && session?.access_token) {
@@ -222,20 +293,18 @@ export const authService = {
       backendProfile = data;
     }
 
-    const updatedUser = {
-      ...(session?.user || {}),
-      name: backendProfile?.name || payload.name || session?.user?.name || '',
-      email: backendProfile?.email || payload.email || session?.user?.email || '',
-      state: savedPrefs.state,
-      interests: savedPrefs.interests,
-    };
+    const updatedUser = backendProfile
+      ? mapUser(session?.supabaseUser || session?.user, backendProfile)
+      : {
+          ...(session?.user || {}),
+          ...payload,
+          state: savedPrefs.state,
+          interests: savedPrefs.interests,
+        };
 
     if (session) {
       const storage = localStorage.getItem(SESSION_KEY) ? localStorage : sessionStorage;
-      storage.setItem(
-        SESSION_KEY,
-        JSON.stringify({ ...session, user: updatedUser })
-      );
+      storage.setItem(SESSION_KEY, JSON.stringify({ ...session, user: updatedUser }));
     }
 
     return updatedUser;

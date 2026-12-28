@@ -13,7 +13,7 @@ import { SkeletonLoader } from '../../components/common/Loader';
 
 export function RecommendedSchemesPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, profileCompletion } = useAuth();
   const { cacheSchemes } = usePortal();
 
   const [recommended, setRecommended] = useState([]);
@@ -68,26 +68,51 @@ export function RecommendedSchemesPage() {
         }
       />
 
-      {/* Active profile match criteria */}
-      <div className="flex flex-wrap items-center gap-3 border border-line bg-surface px-5 py-3.5 text-[12px]">
-        <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
-          Matching with:
-        </span>
-        <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
-          {user?.state || 'All supported states'}
-        </span>
-        {user?.interests ? (
-          <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
-            {user.interests}
+      {/* Active profile match criteria + backend completion */}
+      <div className="space-y-3 border border-line bg-surface px-5 py-4 text-[12px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[9px] font-medium uppercase tracking-micro text-muted">
+            Profile Completion: {profileCompletion.percentage}%
+            {profileCompletion.completed ? ' · Complete' : ''}
           </span>
-        ) : (
-          <Link
-            to="/dashboard/profile"
-            className="text-brand-ink underline-offset-4 hover:underline"
-          >
-            Add your interests in My Profile for better matches
-          </Link>
-        )}
+          {!profileCompletion.completed && (
+            <Link to="/dashboard/profile" className="text-brand-ink underline-offset-4 hover:underline">
+              Complete profile for stronger matches
+            </Link>
+          )}
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-raised">
+          <div
+            className={`h-full transition-all duration-500 ${
+              profileCompletion.completed ? 'bg-emerald-600' : 'bg-brand'
+            }`}
+            style={{ width: `${profileCompletion.percentage}%` }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
+            Matching with:
+          </span>
+          <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
+            {user?.state || 'All supported states'}
+          </span>
+          {user?.socialCategory && (
+            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
+              {user.socialCategory}
+            </span>
+          )}
+          {user?.farmer === true && (
+            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">Farmer</span>
+          )}
+          {user?.hasDisability === true && (
+            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">Disability</span>
+          )}
+          {user?.interests && (
+            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
+              {user.interests}
+            </span>
+          )}
+        </div>
       </div>
 
       {loading ? (

@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getCurrentSession()?.user || null);
   const [loading, setLoading] = useState(false);
 
-  // Refresh profile from Spring Boot backend when session exists
+  // Refresh expanded profile & completion percentage from Spring Boot backend
   useEffect(() => {
     const session = authService.getCurrentSession();
     if (!session?.access_token) return;
@@ -21,23 +21,28 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
+  // Use exact backend-computed profileCompletionPercentage & profileCompleted
   const profileCompletion = useMemo(() => {
-    if (!user) return { percentage: 0, status: 'incomplete', missingFields: [] };
-    const checks = [
-      { key: 'name', ok: Boolean(user.name?.trim()) },
-      { key: 'email', ok: Boolean(user.email?.trim()) },
-      { key: 'state', ok: Boolean(user.state?.trim()) },
-      { key: 'interests', ok: Boolean(user.interests?.trim()) },
-    ];
-    const done = checks.filter((c) => c.ok).length;
-    const percentage = Math.round((done / checks.length) * 100);
-    const missingFields = checks.filter((c) => !c.ok).map((c) => c.key);
+    if (!user) {
+      return { percentage: 0, completed: false, status: 'incomplete' };
+    }
+    const percentage =
+      typeof user.profileCompletionPercentage === 'number'
+        ? Math.min(100, Math.max(0, user.profileCompletionPercentage))
+        : 0;
+    const completed = Boolean(user.profileCompleted) || percentage === 100;
     return {
       percentage,
-      status: percentage === 100 ? 'complete' : percentage >= 50 ? 'partial' : 'incomplete',
-      missingFields,
+      completed,
+      status: completed ? 'complete' : percentage >= 40 ? 'partial' : 'incomplete',
     };
   }, [user]);
+
+  const refreshProfile = useCallback(async () => {
+    const fresh = await authService.fetchBackendProfile();
+    if (fresh) setUser(fresh);
+    return fresh;
+  }, []);
 
   const login = useCallback(async (credentials) => {
     setLoading(true);
@@ -86,12 +91,13 @@ export function AuthProvider({ children }) {
       isAdmin: false, // Citizen profiles only
       loading,
       profileCompletion,
+      refreshProfile,
       login,
       signup,
       logout,
       updateProfile,
     }),
-    [user, loading, profileCompletion, login, signup, logout, updateProfile]
+    [user, loading, profileCompletion, refreshProfile, login, signup, logout, updateProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

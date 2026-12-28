@@ -92,16 +92,48 @@ export const schemeService = {
   },
 
   /**
-   * Fetch recommended schemes by comparing citizen profile data (state + interests)
-   * against backend/RAG scheme data.
+   * Fetch recommended schemes by comparing expanded citizen profile data
+   * against backend + RAG scheme data.
    */
   async getRecommendedSchemes({ user, limit = 12 } = {}) {
     const parts = [];
+
     if (user?.interests?.trim()) {
       parts.push(user.interests.trim());
     }
+    if (user?.farmer === true) {
+      parts.push('farmer agriculture kisan scheme');
+      if (user?.cropsGrown?.trim()) parts.push(user.cropsGrown.trim());
+    }
+    if (user?.hasDisability === true) {
+      parts.push('disability divyang pension assistance scheme');
+    }
+    if (user?.widowOrWidower === true) {
+      parts.push('widow pension assistance scheme');
+    }
+    if (user?.singleParent === true) {
+      parts.push('single parent women family welfare scheme');
+    }
+    if (user?.gender && /^female$/i.test(user.gender)) {
+      parts.push('women mahila welfare scheme');
+    }
+    if (user?.educationStatus && /studying|enrolled|pursuing/i.test(user.educationStatus)) {
+      parts.push('student scholarship education scheme');
+    }
+    if (user?.occupation?.trim()) {
+      parts.push(user.occupation.trim());
+    }
+    if (user?.employmentStatus && /unemployed/i.test(user.employmentStatus)) {
+      parts.push('unemployment allowance employment skill scheme');
+    }
+    if (user?.socialCategory && ['SC', 'ST', 'OBC', 'EWS'].includes(user.socialCategory.toUpperCase())) {
+      parts.push(`${user.socialCategory} welfare scholarship scheme`);
+    }
+    if (user?.bplCardHolder === true) {
+      parts.push('BPL low income welfare housing health scheme');
+    }
     if (user?.state && SUPPORTED_STATES.includes(user.state)) {
-      parts.push(`eligible government schemes in ${user.state}`);
+      parts.push(`government schemes in ${user.state}`);
     }
     if (parts.length === 0) {
       parts.push('government welfare scholarship farmer women health schemes');
