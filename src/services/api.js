@@ -49,6 +49,44 @@ export function getStoredAccessToken() {
   }
 }
 
+async function refreshSupabaseSession() {
+  const storage = localStorage.getItem(SESSION_KEY)
+    ? localStorage
+    : sessionStorage.getItem(SESSION_KEY)
+      ? sessionStorage
+      : null;
+  if (!storage || !SUPABASE_ANON_KEY) return null;
+
+  try {
+    const session = JSON.parse(storage.getItem(SESSION_KEY) || '{}');
+    if (!session?.refresh_token) return null;
+
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.access_token) return null;
+
+    const updated = {
+      ...session,
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || session.refresh_token,
+      supabaseUser: data.user || session.supabaseUser,
+    };
+    storage.setItem(SESSION_KEY, JSON.stringify(updated));
+    return data.access_token;
+  } catch {
+    return null;
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   // Backend waits up to 150s for RAG cold-starts; client timeout >= 160s
@@ -65,6 +103,32 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error?.config;
+    const status = error?.response?.status;
+    const backendError = error?.response?.data?.error;
+
+    // Only refresh on expired/invalid JWT 401s (never on UNAUTHORIZED_RESOURCE_ACCESS)
+    if (
+      status === 401 &&
+      backendError !== 'UNAUTHORIZED_RESOURCE_ACCESS' &&
+      original &&
+      !original._retried
+    ) {
+      original._retried = true;
+      const freshToken = await refreshSupabaseSession();
+      if (freshToken) {
+        original.headers = original.headers || {};
+        original.headers.Authorization = `Bearer ${freshToken}`;
+        return apiClient(original);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Create a stable slug ID for a RAG source object (since backend citation `id`
