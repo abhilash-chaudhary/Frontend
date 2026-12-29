@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, User } from 'lucide-react';
+import { CheckCircle2, RefreshCw, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePortal } from '../../context/PortalContext';
 import { schemeService } from '../../services/schemeService';
@@ -24,7 +24,7 @@ export function RecommendedSchemesPage() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const list = await schemeService.getRecommendedSchemes({ user, limit: 12 });
+      const list = await schemeService.getRecommendations({ user, top_k: 12 });
       setRecommended(list);
       cacheSchemes(list);
     } catch (err) {
@@ -46,12 +46,15 @@ export function RecommendedSchemesPage() {
     fetchMatches();
   }, [fetchMatches]);
 
+  const likelyCount = recommended.filter((s) => s.eligibility === 'likely').length;
+  const totalCount = recommended.length;
+
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow="Profile Match · Backend & RAG"
-        title={t('dashboard.recommendedSectionTitle')}
-        description="Schemes matched by comparing your citizen profile data with live scheme records from the backend and RAG service."
+        title="Possible matches"
+        description="These are possible matches based on your profile — not a final eligibility check. Schemes marked 'Check eligibility' may still apply once all rules are confirmed."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/dashboard/profile">
@@ -68,57 +71,57 @@ export function RecommendedSchemesPage() {
         }
       />
 
-      {/* Active profile match criteria + backend completion */}
-      <div className="space-y-3 border border-line bg-surface px-5 py-4 text-[12px]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[9px] font-medium uppercase tracking-micro text-muted">
-            Profile Completion: {profileCompletion.percentage}%
-            {profileCompletion.completed ? ' · Complete' : ''}
-          </span>
-          {!profileCompletion.completed && (
-            <Link to="/dashboard/profile" className="text-brand-ink underline-offset-4 hover:underline">
-              Complete profile for stronger matches
-            </Link>
-          )}
-        </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-raised">
-          <div
-            className={`h-full transition-all duration-500 ${
-              profileCompletion.completed ? 'bg-emerald-600' : 'bg-brand'
-            }`}
-            style={{ width: `${profileCompletion.percentage}%` }}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
-            Matching with:
-          </span>
-          <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
-            {user?.state || 'All supported states'}
-          </span>
-          {user?.socialCategory && (
-            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
-              {user.socialCategory}
+      {/* Overview Counters + Profile Completion */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="border border-line bg-surface p-5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[8.5px] font-medium uppercase tracking-[0.1em] text-muted">
+              Confirmed eligible
             </span>
-          )}
-          {user?.farmer === true && (
-            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">Farmer</span>
-          )}
-          {user?.hasDisability === true && (
-            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">Disability</span>
-          )}
-          {user?.interests && (
-            <span className="border border-line bg-canvas px-2.5 py-0.5 text-ink">
-              {user.interests}
-            </span>
-          )}
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-2 font-display text-[36px] font-normal leading-none text-ink">
+            {loading ? '—' : likelyCount}
+          </p>
         </div>
+
+        <div className="border border-line bg-surface p-5">
+          <span className="font-mono text-[8.5px] font-medium uppercase tracking-[0.1em] text-muted">
+            Eligible &amp; possible
+          </span>
+          <p className="mt-2 font-display text-[36px] font-normal leading-none text-ink">
+            {loading ? '—' : totalCount}
+          </p>
+        </div>
+
+        <Link
+          to="/dashboard/profile"
+          className="border border-line bg-surface p-5 transition-colors hover:border-ink/30"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[8.5px] font-medium uppercase tracking-[0.1em] text-muted">
+              Profile Completion
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-brand-ink">
+              {profileCompletion.percentage}%
+            </span>
+          </div>
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-[2px] bg-raised">
+            <div
+              className={`h-full transition-all duration-500 ${
+                profileCompletion.completed ? 'bg-emerald-600' : 'bg-brand'
+              }`}
+              style={{ width: `${profileCompletion.percentage}%` }}
+            />
+          </div>
+        </Link>
       </div>
 
+      {/* Results */}
       {loading ? (
         <div className="space-y-4">
           <p className="text-center font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
-            Matching your profile with live schemes… (first request may take ~50s while Render wakes up)
+            Matching your profile with live schemes… (first request after sleep may take ~50s)
           </p>
           <SkeletonLoader count={6} />
         </div>
@@ -132,14 +135,14 @@ export function RecommendedSchemesPage() {
       ) : recommended.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
-          description="No matching schemes were found for your current profile. Try updating your state or interests."
-          actionLabel="Edit Profile"
-          onAction={() => {}}
+          description="No matching schemes were found for your current profile. Try updating your state or profile details."
+          actionLabel="Retry"
+          onAction={fetchMatches}
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {recommended.map((scheme) => (
-            <SchemeCard key={scheme.id} scheme={scheme} />
+            <SchemeCard key={scheme.schemeId ?? scheme.id} scheme={scheme} />
           ))}
         </div>
       )}

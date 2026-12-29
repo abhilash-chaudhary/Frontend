@@ -153,21 +153,39 @@ export function normalizeSourceToScheme(source, index = 0) {
     `Scheme ${index + 1}`
   ).trim();
   const state = source?.state || null;
+  const numericOrSchemeId =
+    source?.id !== undefined && source?.id !== null && source?.id !== ''
+      ? source.id
+      : null;
   const key = buildSchemeKey({ scheme_name: schemeName, state });
+  const summaryText = source?.summary || source?.snippet || '';
 
   return {
-    id: key,
-    backendId: source?.savedId || (typeof source?.id === 'string' ? source.id : null),
+    id: numericOrSchemeId !== null && !source?.savedId ? String(numericOrSchemeId) : key,
+    schemeId: typeof numericOrSchemeId === 'number' ? numericOrSchemeId : (typeof numericOrSchemeId === 'string' && /^\d+$/.test(numericOrSchemeId) ? numericOrSchemeId : null),
+    backendId: source?.savedId || (typeof source?.id === 'string' && !/^\d+$/.test(source.id) ? source.id : null),
     citationId: typeof source?.id === 'number' ? source.id : null,
     scheme_name: schemeName,
     title: source?.title || schemeName,
     state,
-    governmentType: state ? 'State' : 'Central',
+    govt_type: source?.govt_type || (state ? 'State' : 'Central'),
+    governmentType: source?.govt_type || (state ? 'State' : 'Central'),
+    category: source?.category || null,
+    employment: source?.employment || null,
+    benefit: source?.benefit || null,
+    summary: summaryText,
+    snippet: source?.snippet || summaryText,
+    shortDescription: summaryText,
     url: source?.url || '',
     page: source?.page ?? null,
     verified_on: source?.verified_on || null,
     savedOn: source?.savedOn || null,
-    snippet: source?.snippet || '',
-    shortDescription: source?.snippet || '',
+    // Detail page fields (GET /v1/schemes/{id})
+    sections: source?.sections || null,
+    full_text: source?.full_text || null,
+    // Recommendation fields (POST /v1/recommend)
+    why: source?.why || null,
+    match: source?.match || null,
+    eligibility: source?.eligibility || null,
   };
 }
