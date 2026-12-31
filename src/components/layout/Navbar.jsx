@@ -9,7 +9,7 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function Navbar() {
   const { t } = useTranslation();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,7 +95,7 @@ export function Navbar() {
                     `nav-link !h-[72px] ${isActive ? 'nav-link-active' : ''}`
                   }
                 >
-                  {user?.name?.split(' ')[0] || t('dashboard.menu.myProfile')}
+                  Profile
                 </NavLink>
                 <button
                   type="button"
@@ -176,7 +176,7 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="border-b border-line py-3 font-display text-[19px] text-ink"
                 >
-                  {user?.name?.split(' ')[0] || t('dashboard.menu.myProfile')}
+                  Profile
                 </Link>
                 <button
                   type="button"
