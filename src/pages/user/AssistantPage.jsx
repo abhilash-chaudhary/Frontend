@@ -96,7 +96,7 @@ export function AssistantPage() {
           text:
             err?.response?.data?.message ||
             err?.message ||
-            'Unable to reach the assistant backend right now.',
+            'Unable to reach the assistant right now. Please try again in a moment.',
           isError: true,
           recommendations: [],
         },
@@ -109,9 +109,9 @@ export function AssistantPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Backend & RAG"
+        eyebrow="Scheme Guide"
         title={t('assistant.title')}
-        description="Ask questions about schemes in your preferred language. Answers come live from the backend and RAG service."
+        description="Ask questions about schemes in your preferred language and get helpful, verified answers."
         actions={
           <Button variant="outline" size="sm" onClick={handleReset}>
             <RotateCcw className="h-3.5 w-3.5" />

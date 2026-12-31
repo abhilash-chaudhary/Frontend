@@ -196,7 +196,7 @@ export function MyProfilePage() {
       <PageHeader
         eyebrow="Citizen Profile"
         title={t('profile.viewTitle')}
-        description="Complete your profile sections below to improve scheme matching through the backend and RAG engine."
+        description="Complete your profile sections below to get more accurate scheme recommendations."
       />
 
       {/* Backend-driven Profile Completion Progress Bar */}

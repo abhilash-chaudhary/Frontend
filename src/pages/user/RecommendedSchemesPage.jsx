@@ -52,7 +52,7 @@ export function RecommendedSchemesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Profile Match · Backend & RAG"
+        eyebrow="Personalized Matches"
         title="Possible matches"
         description="These are possible matches based on your profile — not a final eligibility check. Schemes marked 'Check eligibility' may still apply once all rules are confirmed."
         actions={
@@ -121,7 +121,7 @@ export function RecommendedSchemesPage() {
       {loading ? (
         <div className="space-y-4">
           <p className="text-center font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
-            Matching your profile with live schemes… (first request after sleep may take ~50s)
+            Finding the best schemes for your profile… This may take a moment.
           </p>
           <SkeletonLoader count={6} />
         </div>

@@ -58,13 +58,13 @@ export function PortalProvider({ children }) {
         const status = err?.response?.status;
         let msg = err?.response?.data?.message || err?.message || 'Unable to fetch schemes.';
         if (err?.code === 'ECONNABORTED') {
-          msg = 'The backend took too long to respond (Render free-tier cold start). Please retry in a moment.';
+          msg = 'Taking longer than usual to load. Please try again in a moment.';
         } else if (err?.code === 'ERR_NETWORK') {
-          msg = 'Network / CORS error reaching the backend. If the backend is waking up on Render, wait a few seconds and retry.';
+          msg = 'Unable to connect right now. Please check your internet and try again.';
         } else if (status === 401) {
-          msg = 'Please sign in to search schemes from the backend.';
+          msg = 'Please sign in to browse and search schemes.';
         } else if (status === 502 || status === 503) {
-          msg = 'Scheme service is warming up or temporarily unavailable. Please try again.';
+          msg = 'Schemes are temporarily unavailable. Please try again in a moment.';
         }
         setSchemesError(msg);
         throw new Error(msg);

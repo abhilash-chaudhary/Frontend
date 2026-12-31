@@ -16,7 +16,7 @@ export function SavedSchemesPage() {
       <PageHeader
         eyebrow="Citizen Profile"
         title={t('dashboard.menu.saved')}
-        description="Schemes bookmarked to your citizen profile via the backend."
+        description="Schemes you have bookmarked to your citizen profile."
       />
 
       {savedLoading ? (

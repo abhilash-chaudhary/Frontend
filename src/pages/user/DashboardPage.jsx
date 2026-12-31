@@ -38,7 +38,7 @@ export function DashboardPage() {
       setErrorMsg(
         detail
           ? `${detail}${status ? ` (${status}${code ? ` ${code}` : ''})` : ''}`
-          : 'Unable to fetch schemes from backend right now.'
+          : 'Unable to load schemes right now. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -54,7 +54,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Citizen Profile"
         title={t('dashboard.welcome', { name: user?.name || 'Citizen' })}
-        description="Explore random schemes from the backend or open Recommended Schemes to see matches tailored to your profile."
+        description="Explore government schemes or open Recommended Schemes to see matches tailored to your profile."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/dashboard/profile">
@@ -105,7 +105,7 @@ export function DashboardPage() {
               Explore Schemes
             </h2>
             <p className="text-[12px] text-muted">
-              Random schemes fetched live from the backend and RAG service.
+              Discover government schemes curated for citizens.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={loadRandomSchemes} loading={loading}>
@@ -117,7 +117,7 @@ export function DashboardPage() {
         {loading ? (
           <div className="space-y-4">
             <p className="text-center font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
-              Fetching live schemes… (first request may take ~50s while Render wakes up)
+              Loading schemes… This may take a moment.
             </p>
             <SkeletonLoader count={6} />
           </div>
@@ -131,7 +131,7 @@ export function DashboardPage() {
         ) : randomSchemes.length === 0 ? (
           <EmptyState
             title="No schemes found"
-            description="No schemes were returned from the backend. Try shuffling or browsing by keyword."
+            description="No schemes are available right now. Please try shuffling or browsing by category."
             actionLabel="Shuffle"
             onAction={loadRandomSchemes}
           />

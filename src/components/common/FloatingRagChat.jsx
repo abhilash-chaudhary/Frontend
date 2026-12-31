@@ -149,17 +149,15 @@ export function FloatingRagChat() {
 
       if (status === 401 && backendError !== 'UNAUTHORIZED_RESOURCE_ACCESS') {
         errMsg =
-          'Please sign in to use the AI assistant (401 Unauthorized).';
+          'Please sign in to chat with the assistant.';
       } else if (status === 403) {
         errMsg =
-          'Access blocked by backend (403 Forbidden). Please check backend CORS and security settings.';
+          'Unable to access the assistant right now. Please sign in again or try later.';
       } else if (status === 502 || status === 503) {
-        errMsg = backendMessage
-          ? `${backendMessage}${backendError ? ` (${status} ${backendError})` : ` (${status})`}`
-          : `RAG service error (${status}). Please try again in a moment.`;
+        errMsg = 'The assistant is busy right now. Please try again in a moment.';
       } else if (err?.code === 'ERR_NETWORK') {
         errMsg =
-          'Network / CORS error: backend did not allow this frontend origin. Please check backend CORS configuration.';
+          'Connection issue. Please check your internet connection and try again.';
       }
 
       setMessages((prev) => [
@@ -184,7 +182,7 @@ export function FloatingRagChat() {
       {isOpen && (
         <section
           role="dialog"
-          aria-label="JanSetu RAG Assistant"
+          aria-label="JanSetu Assistant"
           className="mb-3 flex h-[min(520px,calc(100vh-5.5rem))] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-[6px] border border-line bg-surface shadow-soft"
           style={{ animation: 'rise-in 0.2s ease-out' }}
         >
@@ -203,7 +201,7 @@ export function FloatingRagChat() {
                   {t('assistant.title', 'JanSetu Assistant')}
                 </h2>
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/75">
-                  Backend &amp; RAG
+                  Scheme Guide
                 </p>
               </div>
             </div>

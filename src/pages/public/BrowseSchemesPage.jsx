@@ -77,7 +77,7 @@ export function BrowseSchemesPage() {
         setErrorMsg(
           detail
             ? `${detail}${status ? ` (${status}${code ? ` ${code}` : ''})` : ''}`
-            : 'Unable to load schemes from backend.'
+            : 'Unable to load schemes right now. Please try again.'
         );
       } finally {
         setLoading(false);
@@ -173,7 +173,7 @@ export function BrowseSchemesPage() {
                   {t('schemes.browseTitle')}
                 </h1>
                 <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-muted">
-                  Browse live Central and State schemes directly from the backend and RAG service.
+                  Browse Central and State government schemes tailored to your needs.
                 </p>
               </div>
               {isAuthenticated && !loading && !errorMsg && (
@@ -274,8 +274,7 @@ export function BrowseSchemesPage() {
                 Sign in to browse live schemes
               </h2>
               <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-                All scheme data is served securely from the backend and RAG service. Please log in
-                or create a citizen profile to search and apply.
+                Please log in or create a citizen profile to search and apply for schemes.
               </p>
               <div className="mt-6 flex justify-center gap-3">
                 <Link to="/login">
@@ -289,7 +288,7 @@ export function BrowseSchemesPage() {
           ) : loading ? (
             <div className="space-y-4">
               <p className="text-center font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
-                Loading live schemes… (first request after sleep may take ~50s)
+                Loading schemes… This may take a moment.
               </p>
               <SkeletonLoader count={6} />
             </div>

@@ -107,8 +107,8 @@ export function HomePage() {
             <div className="lg:col-span-7">
               <p className="max-w-2xl text-[14.5px] leading-7 text-muted">
                 JanSetu helps citizens discover relevant government schemes in real time. Create a
-                simple citizen profile, browse live schemes powered by our backend and RAG engine,
-                and open your Recommended Schemes section to see matches tailored to your profile.
+                simple citizen profile, explore verified Central and State schemes, and visit
+                your Recommended Schemes section to find matches tailored to your needs.
               </p>
             </div>
           </div>
