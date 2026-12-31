@@ -14,6 +14,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { assistantService } from '../../services/assistantService';
+import { RichText } from './RichText';
 
 function buildWelcomeMessage(text) {
   return {
@@ -262,7 +263,7 @@ export function FloatingRagChat() {
                             : 'border-line bg-surface text-ink'
                       }`}
                     >
-                      {msg.text}
+                      {isUser || msg.isError ? msg.text : <RichText text={msg.text} />}
                     </div>
 
                     {/* Scheme recommendations */}

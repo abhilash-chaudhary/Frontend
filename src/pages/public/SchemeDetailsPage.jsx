@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { SkeletonLoader } from '../../components/common/Loader';
 import { usePortal } from '../../context/PortalContext';
 import { schemeService } from '../../services/schemeService';
+import { RichText } from '../../components/common/RichText';
 
 const SECTION_LABELS = [
   { key: 'about', title: 'About the Scheme' },
@@ -181,9 +182,10 @@ export function SchemeDetailsPage() {
                   <h2 className="font-mono text-[10px] font-medium uppercase tracking-micro text-accent">
                     {sec.title}
                   </h2>
-                  <div className="mt-4 whitespace-pre-line text-[14.5px] leading-8 text-ink">
-                    {String(sections[sec.key])}
-                  </div>
+                  <RichText
+                    text={String(sections[sec.key])}
+                    className="mt-4 text-[14.5px] leading-7 text-ink"
+                  />
                 </article>
               ))
             ) : scheme?.full_text ? (
@@ -191,20 +193,24 @@ export function SchemeDetailsPage() {
                 <h2 className="font-mono text-[10px] font-medium uppercase tracking-micro text-accent">
                   Scheme Details
                 </h2>
-                <div className="mt-4 whitespace-pre-line text-[14.5px] leading-8 text-ink">
-                  {scheme.full_text}
-                </div>
+                <RichText
+                  text={scheme.full_text}
+                  className="mt-4 text-[14.5px] leading-7 text-ink"
+                />
               </article>
             ) : (
               <article className="border border-line bg-surface p-6 sm:p-8">
                 <h2 className="font-mono text-[10px] font-medium uppercase tracking-micro text-accent">
                   Scheme Overview
                 </h2>
-                <p className="mt-4 whitespace-pre-line text-[14.5px] leading-8 text-ink">
-                  {scheme?.summary ||
+                <RichText
+                  text={
+                    scheme?.summary ||
                     scheme?.snippet ||
-                    'Detailed written information for this scheme is not available yet.'}
-                </p>
+                    'Detailed written information for this scheme is not available yet.'
+                  }
+                  className="mt-4 text-[14.5px] leading-7 text-ink"
+                />
               </article>
             )}
           </div>

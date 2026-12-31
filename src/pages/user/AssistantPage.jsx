@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { assistantService } from '../../services/assistantService';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { RichText } from '../../components/common/RichText';
 
 export function AssistantPage() {
   const { t } = useTranslation();
@@ -150,7 +151,7 @@ export function AssistantPage() {
                               : 'border-line bg-canvas text-ink'
                         }`}
                       >
-                        {msg.text}
+                        {isUser || msg.isError ? msg.text : <RichText text={msg.text} />}
                       </div>
 
                       {msg.recommendations?.length > 0 && (

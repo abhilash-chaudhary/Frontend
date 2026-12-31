@@ -3,6 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Bookmark, CheckCircle2, HelpCircle, MapPin } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 
+function cleanSnippet(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/\*\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function SchemeCard({ scheme, viewMode = 'grid' }) {
   const { t } = useTranslation();
   const { savedIds, toggleSave } = usePortal();
@@ -12,7 +20,9 @@ export function SchemeCard({ scheme, viewMode = 'grid' }) {
   const title = scheme.scheme_name || scheme.title || 'Scheme';
   const detailId = scheme.schemeId ?? scheme.id;
   const applyUrl = scheme.url && /^https?:\/\//i.test(scheme.url) ? scheme.url : null;
-  const summaryText = scheme.summary || scheme.snippet || '';
+  const benefitText = cleanSnippet(scheme.benefit);
+  const summaryText = cleanSnippet(scheme.summary || scheme.snippet || '');
+  const whyText = cleanSnippet(scheme.why);
 
   return (
     <article
@@ -22,11 +32,11 @@ export function SchemeCard({ scheme, viewMode = 'grid' }) {
     >
       <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
         {/* Top badges */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 border border-line bg-raised px-2 py-0.5 font-mono text-[8.5px] font-medium uppercase tracking-[0.08em] text-muted">
-              <MapPin className="h-2.5 w-2.5" strokeWidth={1.75} />
-              {scheme.state || scheme.govt_type || t('common.central')}
+              <MapPin className="h-2.5 w-2.5 shrink-0" strokeWidth={1.75} />
+              <span className="break-words">{scheme.state || scheme.govt_type || t('common.central')}</span>
             </span>
             {scheme.govt_type && (
               <span className="border border-line bg-canvas px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-faint">
@@ -41,22 +51,22 @@ export function SchemeCard({ scheme, viewMode = 'grid' }) {
           </div>
 
           {scheme.eligibility === 'likely' && (
-            <span className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <span className="inline-flex shrink-0 items-center gap-1 border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
               <CheckCircle2 className="h-2.5 w-2.5" />
               Likely eligible
             </span>
           )}
           {scheme.eligibility === 'check' && (
-            <span className="inline-flex items-center gap-1 border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.08em] text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+            <span className="inline-flex shrink-0 items-center gap-1 border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.08em] text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
               <HelpCircle className="h-2.5 w-2.5" />
               Check eligibility
             </span>
           )}
         </div>
 
-        {/* Title */}
+        {/* Title — wraps cleanly without cutting off */}
         <Link to={`/schemes/${detailId}`} state={{ scheme }} className="mt-3.5 block">
-          <h3 className="font-display text-[20px] font-normal leading-[1.24] text-ink transition-colors group-hover:text-brand-ink">
+          <h3 className="break-words font-display text-[20px] font-normal leading-[1.28] text-ink transition-colors group-hover:text-brand-ink">
             {title}
           </h3>
         </Link>
@@ -69,29 +79,29 @@ export function SchemeCard({ scheme, viewMode = 'grid' }) {
           </div>
         )}
 
-        {/* Benefit highlight */}
-        {scheme.benefit && (
-          <div className="mt-3 border-l-2 border-accent bg-accent-soft/50 py-1.5 pl-3 pr-2">
-            <p className="line-clamp-2 text-[12px] font-medium leading-snug text-ink">
-              {scheme.benefit}
+        {/* Benefit highlight — no truncation so full benefit reads cleanly */}
+        {benefitText && (
+          <div className="mt-3 border-l-2 border-accent bg-accent-soft/50 py-2 pl-3 pr-2.5">
+            <p className="break-words text-[12.5px] font-medium leading-relaxed text-ink">
+              {benefitText}
             </p>
           </div>
         )}
 
-        {/* Summary */}
-        {summaryText && (
-          <p className="mt-2.5 line-clamp-3 text-[13px] leading-relaxed text-muted">
+        {/* Summary — full RAG-shortened summary without mid-line clipping */}
+        {summaryText && summaryText !== benefitText && (
+          <p className="mt-3 break-words text-[13px] leading-relaxed text-muted">
             {summaryText}
           </p>
         )}
 
         {/* Why recommended */}
-        {scheme.why && (
-          <p className="mt-3 border-t border-line pt-2.5 text-[11.5px] leading-relaxed text-brand-ink">
+        {whyText && (
+          <p className="mt-3 break-words border-t border-line pt-2.5 text-[11.5px] leading-relaxed text-brand-ink">
             <span className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.08em] text-faint">
               Why:{' '}
             </span>
-            {scheme.why}
+            {whyText}
           </p>
         )}
       </div>
@@ -104,7 +114,7 @@ export function SchemeCard({ scheme, viewMode = 'grid' }) {
             : ''
         }`}
       >
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
             onClick={() => toggleSave(scheme)}
