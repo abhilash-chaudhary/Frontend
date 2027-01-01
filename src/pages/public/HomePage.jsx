@@ -100,27 +100,26 @@ export function HomePage() {
             }}
           />
 
-          {/* Bigger Overlay Buttons — vertically centered on left side */}
+          {/* Bigger Overlay Buttons — same row, uniform padding & height */}
           <div className="gov-container pointer-events-none absolute inset-0 z-10 flex items-center pt-12">
-            <div className="pointer-events-auto flex flex-col items-start gap-4">
-              <Button
-                size="lg"
-                variant="accent"
-                className="!h-14 !px-8 !text-[11px]"
+            <div className="pointer-events-auto flex flex-wrap items-center gap-4">
+              <button
+                type="button"
                 onClick={() => navigate('/schemes')}
+                className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] bg-accent px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-accent-dark"
               >
                 <span>{t('home.exploreBtn')}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </button>
               <button
                 type="button"
                 onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-                className="inline-flex h-14 items-center gap-2.5 rounded-[2px] border border-white/70 bg-black/30 px-8 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+                className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] border border-white/70 bg-black/30 px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
               >
                 <span>
                   {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
                 </span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
