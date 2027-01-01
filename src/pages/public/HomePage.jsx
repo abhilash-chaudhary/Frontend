@@ -47,11 +47,11 @@ export function HomePage() {
   const location = useLocation();
   const [activeSlide, setActiveSlide] = useState(0);
 
-  // Auto-scroll through the 6 hero images every 2 seconds
+  // Auto-scroll through the 6 hero images every 4 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 2000);
+    }, 4000);
     return () => clearInterval(timer);
   }, []);
 
@@ -69,8 +69,8 @@ export function HomePage() {
       <Navbar />
 
       <main className="flex-1">
-        {/* Full-Width Uncropped Auto-Scrolling Hero Slideshow */}
-        <section className="relative aspect-[16/9] w-full overflow-hidden">
+        {/* Viewport-Fit Auto-Scrolling Hero Slideshow directly below Navbar */}
+        <section className="relative h-[calc(100vh-74px)] min-h-[420px] w-full overflow-hidden">
           {HERO_SLIDES.map((slide, idx) => {
             const isActive = idx === activeSlide;
             return (
@@ -86,14 +86,22 @@ export function HomePage() {
             );
           })}
 
-          {/* Very subtle bottom vignette for button & dot contrast only */}
+          {/* Progressive right-to-left blur behind the button area */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/55 via-black/20 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 backdrop-blur-md sm:h-36"
+            style={{
+              background:
+                'linear-gradient(to left, rgba(10, 22, 18, 0) 0%, rgba(10, 22, 18, 0.25) 35%, rgba(10, 22, 18, 0.55) 75%, rgba(10, 22, 18, 0.65) 100%)',
+              maskImage:
+                'linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 1) 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 1) 100%)',
+            }}
           />
 
-          {/* Overlay Buttons (bottom-left) */}
-          <div className="gov-container absolute inset-x-0 bottom-8 z-10 flex flex-wrap items-center gap-3 sm:bottom-12">
+          {/* Overlay Buttons (bottom-left, always visible on initial screen) */}
+          <div className="gov-container absolute inset-x-0 bottom-10 z-10 flex flex-wrap items-center gap-3 sm:bottom-12">
             <Button size="md" variant="accent" onClick={() => navigate('/schemes')}>
               <span>{t('home.exploreBtn')}</span>
               <ArrowRight className="h-4 w-4" />
@@ -101,7 +109,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-              className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-white/60 bg-black/35 px-5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/55"
+              className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-white/60 bg-black/30 px-5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
             >
               <span>
                 {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
