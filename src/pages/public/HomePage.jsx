@@ -69,8 +69,8 @@ export function HomePage() {
       <Navbar />
 
       <main className="flex-1">
-        {/* Viewport-Fit Auto-Scrolling Hero Slideshow directly below Navbar */}
-        <section className="relative h-[calc(100vh-74px)] min-h-[420px] w-full overflow-hidden">
+        {/* Fullscreen Auto-Scrolling Hero Slideshow behind transparent Navbar */}
+        <section className="relative h-screen min-h-[480px] w-full overflow-hidden">
           {HERO_SLIDES.map((slide, idx) => {
             const isActive = idx === activeSlide;
             return (
@@ -86,41 +86,48 @@ export function HomePage() {
             );
           })}
 
-          {/* Progressive vertical blur starting just above the buttons */}
+          {/* Full-height progressive left-to-right blur fading out just past the buttons */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 backdrop-blur-md sm:h-32"
+            className="pointer-events-none absolute inset-y-0 left-0 w-[68%] backdrop-blur-md sm:w-[48%] lg:w-[42%]"
             style={{
               background:
-                'linear-gradient(to bottom, rgba(10, 22, 18, 0) 0%, rgba(10, 22, 18, 0.35) 55%, rgba(10, 22, 18, 0.6) 100%)',
+                'linear-gradient(to right, rgba(10, 22, 18, 0.58) 0%, rgba(10, 22, 18, 0.32) 55%, rgba(10, 22, 18, 0) 100%)',
               maskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 1) 100%)',
+                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 1) 100%)',
+                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
             }}
           />
 
-          {/* Overlay Buttons (bottom-left, always visible on initial screen) */}
-          <div className="gov-container absolute inset-x-0 bottom-10 z-10 flex flex-wrap items-center gap-3 sm:bottom-12">
-            <Button size="md" variant="accent" onClick={() => navigate('/schemes')}>
-              <span>{t('home.exploreBtn')}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-            <button
-              type="button"
-              onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-              className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-white/60 bg-black/30 px-5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
-            >
-              <span>
-                {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+          {/* Bigger Overlay Buttons — vertically centered on left side */}
+          <div className="gov-container pointer-events-none absolute inset-0 z-10 flex items-center pt-12">
+            <div className="pointer-events-auto flex flex-col items-start gap-4">
+              <Button
+                size="lg"
+                variant="accent"
+                className="!h-14 !px-8 !text-[11px]"
+                onClick={() => navigate('/schemes')}
+              >
+                <span>{t('home.exploreBtn')}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <button
+                type="button"
+                onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
+                className="inline-flex h-14 items-center gap-2.5 rounded-[2px] border border-white/70 bg-black/30 px-8 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+              >
+                <span>
+                  {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Slide Indicator Dots (bottom-center / middle lower part) */}
           <div
-            className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 sm:bottom-4"
+            className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 sm:bottom-5"
             role="tablist"
             aria-label="Hero slides"
           >

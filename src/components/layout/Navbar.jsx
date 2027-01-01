@@ -15,6 +15,7 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isCategoriesActive = location.pathname === '/' && location.hash === '#categories';
+  const isHomeTop = location.pathname === '/';
 
   const handleCategoriesClick = (e) => {
     setMobileOpen(false);
@@ -39,10 +40,20 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 no-print">
+    <header
+      className={`z-40 no-print ${
+        isHomeTop ? 'fixed inset-x-0 top-0' : 'sticky top-0'
+      }`}
+    >
       <div className="gov-tricolor-bar h-[2px] w-full" />
 
-      <div className="border-b border-line bg-surface/95 backdrop-blur-md">
+      <div
+        className={`border-b transition-colors ${
+          isHomeTop
+            ? 'border-white/15 bg-surface/40 backdrop-blur-md dark:bg-canvas/40'
+            : 'border-line bg-surface/95 backdrop-blur-md'
+        }`}
+      >
         <div className="gov-container grid h-[72px] grid-cols-[auto_1fr_auto] items-center gap-4">
           {/* Left Corner: Website Logo */}
           <Link
