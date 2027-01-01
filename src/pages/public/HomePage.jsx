@@ -71,7 +71,7 @@ export function HomePage() {
       <main className="flex-1">
         {/* Full-Width Uncropped Auto-Scrolling Hero Slideshow directly below Navbar */}
         <section className="w-full bg-surface">
-          <div className="relative mx-auto aspect-[16/9] w-full max-h-[calc(100vh-140px)] overflow-hidden bg-surface">
+          <div className="relative aspect-[16/9] w-full max-h-[calc(100vh-140px)] overflow-hidden bg-forest-950">
             {HERO_SLIDES.map((slide, idx) => {
               const isActive = idx === activeSlide;
               return (
@@ -80,7 +80,7 @@ export function HomePage() {
                   src={slide.src}
                   alt={slide.alt}
                   aria-hidden={!isActive}
-                  className={`absolute inset-0 h-full w-full object-contain object-center transition-opacity duration-700 ease-in-out ${
+                  className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 ease-in-out ${
                     isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
                 />
