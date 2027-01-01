@@ -69,64 +69,68 @@ export function HomePage() {
       <Navbar />
 
       <main className="flex-1">
-        {/* Full-Width Uncropped Auto-Scrolling Hero Slideshow directly below Navbar */}
-        <section className="w-full bg-surface">
-          <div className="relative aspect-[16/9] w-full max-h-[calc(100vh-140px)] overflow-hidden bg-forest-950">
-            {HERO_SLIDES.map((slide, idx) => {
-              const isActive = idx === activeSlide;
-              return (
-                <img
-                  key={slide.alt}
-                  src={slide.src}
-                  alt={slide.alt}
-                  aria-hidden={!isActive}
-                  className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700 ease-in-out ${
-                    isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
-                  }`}
-                />
-              );
-            })}
+        {/* Full-Width Uncropped Auto-Scrolling Hero Slideshow */}
+        <section className="relative aspect-[16/9] w-full overflow-hidden">
+          {HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === activeSlide;
+            return (
+              <img
+                key={slide.alt}
+                src={slide.src}
+                alt={slide.alt}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-in-out ${
+                  isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+              />
+            );
+          })}
+
+          {/* Very subtle bottom vignette for button & dot contrast only */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/55 via-black/20 to-transparent"
+          />
+
+          {/* Overlay Buttons (bottom-left) */}
+          <div className="gov-container absolute inset-x-0 bottom-8 z-10 flex flex-wrap items-center gap-3 sm:bottom-12">
+            <Button size="md" variant="accent" onClick={() => navigate('/schemes')}>
+              <span>{t('home.exploreBtn')}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <button
+              type="button"
+              onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
+              className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-white/60 bg-black/35 px-5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/55"
+            >
+              <span>
+                {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
 
-          {/* Clean bar below the image so no part of the photo is covered */}
-          <div className="border-y border-line bg-surface">
-            <div className="gov-container flex flex-col items-center justify-between gap-4 py-4 sm:flex-row">
-              <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
-                <Button size="md" variant="accent" onClick={() => navigate('/schemes')}>
-                  <span>{t('home.exploreBtn')}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-                  className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-line bg-canvas px-5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink transition-colors hover:border-brand hover:text-brand-ink"
-                >
-                  <span>
-                    {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {/* Minimal Slide Indicator Dots */}
-              <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
-                {HERO_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.alt}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === activeSlide}
-                    aria-label={`Slide ${idx + 1}: ${slide.alt}`}
-                    onClick={() => setActiveSlide(idx)}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      idx === activeSlide
-                        ? 'w-7 bg-accent'
-                        : 'w-2 bg-line hover:bg-muted'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+          {/* Slide Indicator Dots (bottom-center / middle lower part) */}
+          <div
+            className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 sm:bottom-4"
+            role="tablist"
+            aria-label="Hero slides"
+          >
+            {HERO_SLIDES.map((slide, idx) => (
+              <button
+                key={slide.alt}
+                type="button"
+                role="tab"
+                aria-selected={idx === activeSlide}
+                aria-label={`Slide ${idx + 1}: ${slide.alt}`}
+                onClick={() => setActiveSlide(idx)}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  idx === activeSlide
+                    ? 'w-7 bg-accent'
+                    : 'w-2 bg-white/70 hover:bg-white'
+                }`}
+              />
+            ))}
           </div>
         </section>
 
