@@ -86,17 +86,17 @@ export function HomePage() {
             );
           })}
 
-          {/* Progressive right-to-left blur behind the button area */}
+          {/* Progressive vertical blur starting just above the buttons */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 backdrop-blur-md sm:h-36"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 backdrop-blur-md sm:h-32"
             style={{
               background:
-                'linear-gradient(to left, rgba(10, 22, 18, 0) 0%, rgba(10, 22, 18, 0.25) 35%, rgba(10, 22, 18, 0.55) 75%, rgba(10, 22, 18, 0.65) 100%)',
+                'linear-gradient(to bottom, rgba(10, 22, 18, 0) 0%, rgba(10, 22, 18, 0.35) 55%, rgba(10, 22, 18, 0.6) 100%)',
               maskImage:
-                'linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 1) 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 1) 100%)',
               WebkitMaskImage:
-                'linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.45) 30%, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 1) 100%)',
+                'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 1) 100%)',
             }}
           />
 
