@@ -86,22 +86,22 @@ export function HomePage() {
             );
           })}
 
-          {/* Full-height progressive left-to-right blur fading out just past the buttons */}
+          {/* Full-height progressive left-to-right blur covering both buttons */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-[68%] backdrop-blur-md sm:w-[48%] lg:w-[42%]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-[90%] backdrop-blur-md sm:w-[70%] lg:w-[60%]"
             style={{
               background:
-                'linear-gradient(to right, rgba(10, 22, 18, 0.58) 0%, rgba(10, 22, 18, 0.32) 55%, rgba(10, 22, 18, 0) 100%)',
+                'linear-gradient(to right, rgba(10, 22, 18, 0.56) 0%, rgba(10, 22, 18, 0.34) 60%, rgba(10, 22, 18, 0) 100%)',
               maskImage:
-                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
+                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 45%, rgba(0, 0, 0, 0.25) 78%, transparent 100%)',
+                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
             }}
           />
 
-          {/* Bigger Overlay Buttons — same row, uniform padding & height */}
-          <div className="gov-container pointer-events-none absolute inset-0 z-10 flex items-center pt-12">
+          {/* Bigger Overlay Buttons — bottom-left, same row, uniform padding & height */}
+          <div className="gov-container pointer-events-none absolute inset-0 z-10 flex items-end pb-12 sm:pb-14">
             <div className="pointer-events-auto flex flex-wrap items-center gap-4">
               <button
                 type="button"
