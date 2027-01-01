@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "JanSetu",
+    "name": "Sahayak",
     "tagline": "National Citizen Scheme Discovery & Eligibility Portal",
     "portalBadge": "Digital Public Service Platform",
     "govNotice": "Official applications are submitted on verified .gov.in / .nic.in portals."
@@ -89,7 +89,7 @@
     "step2Desc": "Provide personal, educational, financial, and address details using our guided 7-step form.",
     "step3Title": "Discover Eligible Schemes",
     "step3Desc": "Review schemes matched against explicit government rules with clear reasons for every condition.",
-    "whyTitle": "Why Use JanSetu?",
+    "whyTitle": "Why Use Sahayak?",
     "why1Title": "Rule-Based Transparency",
     "why1Desc": "We never guess eligibility. Every scheme clearly shows which conditions match and what information is missing.",
     "why2Title": "Multilingual Access",
@@ -100,8 +100,8 @@
     "why4Desc": "Bookmark schemes, compare up to 3 benefits side by side, and track your application status in one place.",
     "latestTitle": "Latest & Newly Added Schemes",
     "faqTitle": "Frequently Asked Questions",
-    "faq1Q": "Is JanSetu an official government application portal?",
-    "faq1A": "JanSetu is a citizen scheme discovery and eligibility assistance platform. Actual applications are submitted on the respective official .gov.in or .nic.in portals linked on each scheme page.",
+    "faq1Q": "Is Sahayak an official government application portal?",
+    "faq1A": "Sahayak is a citizen scheme discovery and eligibility assistance platform. Actual applications are submitted on the respective official .gov.in or .nic.in portals linked on each scheme page.",
     "faq2Q": "How is my eligibility determined?",
     "faq2A": "Eligibility is evaluated transparently against explicit scheme rules such as age, annual family income, state, category, and education status.",
     "faq3Q": "Is my personal data safe?",
@@ -113,10 +113,10 @@
     "resUmang": "UMANG Digital Services (web.umang.gov.in)"
   },
   "about": {
-    "title": "About JanSetu",
+    "title": "About Sahayak",
     "subtitle": "Bridging the gap between Indian citizens and public welfare schemes through transparent, multilingual technology.",
     "missionTitle": "Our Mission",
-    "missionText": "Millions of eligible citizens miss out on scholarships, pensions, health coverage, and farmer support simply because scheme rules are scattered across departments. JanSetu unifies scheme discovery into a single, accessible, rule-based platform.",
+    "missionText": "Millions of eligible citizens miss out on scholarships, pensions, health coverage, and farmer support simply because scheme rules are scattered across departments. Sahayak unifies scheme discovery into a single, accessible, rule-based platform.",
     "principlesTitle": "Platform Principles",
     "p1": "Zero arbitrary eligibility percentages — every decision is backed by explicit rule checks.",
     "p2": "Language inclusivity across 7 major Indian scripts with locale-aware formatting.",
@@ -124,7 +124,7 @@
   },
   "contact": {
     "title": "Contact & Citizen Support",
-    "subtitle": "Have questions about using JanSetu or reporting an outdated scheme guideline? Reach out to our support desk.",
+    "subtitle": "Have questions about using Sahayak or reporting an outdated scheme guideline? Reach out to our support desk.",
     "nameLabel": "Your Full Name",
     "emailLabel": "Email Address",
     "subjectLabel": "Subject",
@@ -144,7 +144,7 @@
     "rememberMe": "Remember me on this device",
     "forgotPassword": "Forgot Password?",
     "loginBtn": "Sign In",
-    "noAccount": "New to JanSetu?",
+    "noAccount": "New to Sahayak?",
     "createAccountLink": "Create Citizen Account",
     "demoAccountsTitle": "Quick Access Accounts",
     "demoCitizenBtn": "Citizen Account (Complete Profile)",
@@ -457,7 +457,7 @@
       "n3Msg": "Keep your annual income and state details up to date for accurate rule-based scheme matching.",
       "n4Title": "PM-KISAN e-KYC Advisory",
       "n4Msg": "Beneficiaries are advised to ensure Aadhaar-bank seeding is active for uninterrupted DBT.",
-      "n5Title": "Welcome to JanSetu Multilingual Portal",
+      "n5Title": "Welcome to Sahayak Multilingual Portal",
       "n5Msg": "You can now switch between 7 Indian languages from the top navigation bar."
     }
   },
@@ -473,7 +473,7 @@
     "q3": "Which schemes support farmers?",
     "q4": "What documents are needed for housing or health schemes?",
     "q5": "Explain farmer schemes in Hindi",
-    "greeting": "Namaste! I am your JanSetu Scheme Assistant. Ask me about Central or State welfare schemes, required documents, or benefits."
+    "greeting": "Namaste! I am your Sahayak Scheme Assistant. Ask me about Central or State welfare schemes, required documents, or benefits."
   },
   "settings": {
     "title": "Account & Portal Settings",
@@ -501,7 +501,7 @@
     "sessionInfo": "Current Session Info"
   },
   "admin": {
-    "title": "JanSetu Admin Console",
+    "title": "Sahayak Admin Console",
     "subtitle": "Manage government scheme records, eligibility rules, translations, and portal announcements.",
     "nav": {
       "overview": "Admin Dashboard",

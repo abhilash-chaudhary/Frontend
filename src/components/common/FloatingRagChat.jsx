@@ -182,7 +182,7 @@ export function FloatingRagChat() {
       {isOpen && (
         <section
           role="dialog"
-          aria-label="JanSetu Assistant"
+          aria-label="Sahayak Assistant"
           className="mb-3 flex h-[min(520px,calc(100vh-5.5rem))] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-[6px] border border-line bg-surface shadow-soft"
           style={{ animation: 'rise-in 0.2s ease-out' }}
         >
@@ -198,7 +198,7 @@ export function FloatingRagChat() {
               </div>
               <div className="leading-tight">
                 <h2 className="font-sans text-[13px] font-semibold tracking-tight text-white">
-                  {t('assistant.title', 'JanSetu Assistant')}
+                  {t('assistant.title', 'Sahayak Assistant')}
                 </h2>
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/75">
                   Scheme Guide
@@ -441,7 +441,7 @@ export function FloatingRagChat() {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? 'Close assistant chat' : 'Open assistant chat'}
         aria-expanded={isOpen}
-        title={isOpen ? 'Close assistant' : 'Ask JanSetu AI'}
+        title={isOpen ? 'Close assistant' : 'Ask Sahayak AI'}
         className="group relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-brand text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-dark hover:shadow-xl active:scale-95"
       >
         {isOpen ? (

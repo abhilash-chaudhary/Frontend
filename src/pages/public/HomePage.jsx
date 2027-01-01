@@ -153,7 +153,7 @@ export function HomePage() {
           <div className="gov-container grid gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <p className="font-mono text-[9px] font-medium uppercase tracking-micro text-accent">
-                About सहायक
+                About Sahayak
               </p>
               <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.12] text-ink sm:text-[36px]">
                 {t('brand.tagline')}
@@ -161,7 +161,7 @@ export function HomePage() {
             </div>
             <div className="lg:col-span-7">
               <p className="max-w-2xl text-[14.5px] leading-7 text-muted">
-                सहायक helps citizens discover relevant government schemes effortlessly. Create a
+                Sahayak helps citizens discover relevant government schemes effortlessly. Create a
                 simple citizen profile, explore verified Central and State schemes, and visit
                 your Recommended Schemes section to find matches tailored to your needs.
               </p>

@@ -33,7 +33,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' 
         <div className="mb-5 flex items-start justify-between gap-4 border-b border-line pb-4">
           <div>
             <p className="mb-1.5 font-mono text-[8.5px] font-medium uppercase tracking-micro text-muted">
-              JanSetu · Citizen Desk
+              Sahayak · Citizen Desk
             </p>
             <h3 className="font-display text-xl font-normal text-ink">{title}</h3>
           </div>

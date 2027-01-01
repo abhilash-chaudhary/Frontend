@@ -48,7 +48,7 @@ export function AboutPage() {
                       <p className="font-mono text-[8px] font-medium uppercase tracking-micro text-faint">
                         Public institution
                       </p>
-                      <p className="mt-0.5 font-display text-[16px] text-ink">JanSetu</p>
+                      <p className="mt-0.5 font-display text-[16px] text-ink">Sahayak</p>
                     </div>
                   </div>
                   <dl className="divide-y divide-line border-t border-line">
@@ -159,7 +159,7 @@ export function AboutPage() {
                 reach the official application without guesswork.”
               </p>
               <p className="mt-6 font-mono text-[8.5px] uppercase tracking-[0.12em] text-white/35">
-                Editorial note · JanSetu platform
+                Editorial note · Sahayak platform
               </p>
             </div>
 
