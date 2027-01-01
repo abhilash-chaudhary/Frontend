@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,21 @@ import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
 import { Button } from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
-import heroFarmer from '../../assets/images/home-hero-farmer.jpg';
+import heroSlide1 from '../../assets/images/hero-slide-1.jpg';
+import heroSlide2 from '../../assets/images/hero-slide-2.jpg';
+import heroSlide3 from '../../assets/images/hero-slide-3.jpg';
+import heroSlide4 from '../../assets/images/hero-slide-4.jpg';
+import heroSlide5 from '../../assets/images/hero-slide-5.jpg';
+import heroSlide6 from '../../assets/images/hero-slide-6.jpg';
+
+const HERO_SLIDES = [
+  { src: heroSlide1, alt: 'Skill Development — Empowering Youth, Building Futures' },
+  { src: heroSlide2, alt: 'Education — Empowering Dreams Through Education' },
+  { src: heroSlide3, alt: 'Agriculture & Farmers — Empowering Farmers, Feeding the Nation' },
+  { src: heroSlide4, alt: 'Healthcare For All — Care, Dignity & Well-Being' },
+  { src: heroSlide5, alt: 'Women Empowerment — Self-Reliance & Dignity' },
+  { src: heroSlide6, alt: "A Home of One's Own — Security, Dignity & Happiness" },
+];
 
 const HOME_CATEGORIES = [
   { id: 'agriculture', key: 'categories.agriculture', query: 'farmer agriculture income support', icon: Sprout },
@@ -31,6 +45,15 @@ export function HomePage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  // Auto-scroll through the 6 hero images every 2 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!location.hash) return;
@@ -46,49 +69,64 @@ export function HomePage() {
       <Navbar />
 
       <main className="flex-1">
-        {/* Fullscreen Animated Relevant Hero Image */}
-        <section className="relative flex min-h-[calc(100vh-74px)] w-full items-center overflow-hidden bg-forest-950">
-          <img
-            src={heroFarmer}
-            alt="Citizens and agriculture across India"
-            className="animate-hero-pan absolute inset-0 h-full w-full object-cover object-[center_40%]"
-          />
+        {/* Fullscreen Auto-Scrolling Hero Slideshow */}
+        <section className="relative flex min-h-[calc(100vh-74px)] w-full items-end overflow-hidden bg-forest-950">
+          {HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === activeSlide;
+            return (
+              <img
+                key={slide.alt}
+                src={slide.src}
+                alt={slide.alt}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-in-out ${
+                  isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+              />
+            );
+          })}
+
+          {/* Subtle bottom gradient so embedded slide slogans stay crisp while buttons pop */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/50 to-forest-950/35"
+            className="absolute inset-0 bg-gradient-to-t from-forest-950/85 via-forest-950/15 to-transparent"
           />
 
-          <div className="gov-container relative z-10 py-16 text-white">
-            <div className="max-w-2xl">
-              <div className="flex items-center gap-3">
-                <span className="h-px w-8 bg-accent" aria-hidden="true" />
-                <span className="font-mono text-[9.5px] font-medium uppercase tracking-micro text-white/75">
-                  {t('brand.name')}
+          <div className="gov-container relative z-10 flex flex-col items-start justify-between gap-6 pb-10 pt-20 text-white sm:flex-row sm:items-end sm:pb-12">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="lg" variant="accent" onClick={() => navigate('/schemes')}>
+                <span>{t('home.exploreBtn')}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <button
+                type="button"
+                onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
+                className="inline-flex h-12 items-center gap-2 border border-white/40 bg-forest-950/45 px-6 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                <span>
+                  {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
                 </span>
-              </div>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
 
-              <h1 className="mt-5 font-display text-[42px] font-normal leading-[1.04] tracking-[-0.02em] text-white sm:text-[58px] lg:text-[66px]">
-                {t('home.heroTitle')}
-              </h1>
-
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/80 sm:text-[16px]">
-                {t('home.heroSubtitle')}
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Button size="lg" variant="accent" onClick={() => navigate('/schemes')}>
-                  <span>{t('home.exploreBtn')}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+            {/* Minimal Slide Indicator Dots */}
+            <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
+              {HERO_SLIDES.map((slide, idx) => (
                 <button
+                  key={slide.alt}
                   type="button"
-                  onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-                  className="inline-flex h-12 items-center gap-2 border border-white/35 bg-white/10 px-6 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  <span>{isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Slide ${idx + 1}: ${slide.alt}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    idx === activeSlide
+                      ? 'w-7 bg-accent'
+                      : 'w-2 bg-white/55 hover:bg-white/85'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -98,7 +136,7 @@ export function HomePage() {
           <div className="gov-container grid gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <p className="font-mono text-[9px] font-medium uppercase tracking-micro text-accent">
-                About {t('brand.name')}
+                About सहायक
               </p>
               <h2 className="mt-3 font-display text-[30px] font-normal leading-[1.12] text-ink sm:text-[36px]">
                 {t('brand.tagline')}
@@ -106,7 +144,7 @@ export function HomePage() {
             </div>
             <div className="lg:col-span-7">
               <p className="max-w-2xl text-[14.5px] leading-7 text-muted">
-                JanSetu helps citizens discover relevant government schemes in real time. Create a
+                सहायक helps citizens discover relevant government schemes effortlessly. Create a
                 simple citizen profile, explore verified Central and State schemes, and visit
                 your Recommended Schemes section to find matches tailored to your needs.
               </p>
@@ -114,7 +152,7 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Compact Categories Section (links to live backend search — no hardcoded scheme list) */}
+        {/* Compact Categories Section */}
         <section id="categories" className="scroll-mt-20 py-14 sm:py-16">
           <div className="gov-container">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
