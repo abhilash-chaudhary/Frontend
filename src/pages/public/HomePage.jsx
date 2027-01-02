@@ -69,82 +69,108 @@ export function HomePage() {
       <Navbar />
 
       <main className="flex-1">
-        {/* Fullscreen Auto-Scrolling Hero Slideshow behind transparent Navbar */}
-        <section className="relative h-screen min-h-[480px] w-full overflow-hidden">
-          {HERO_SLIDES.map((slide, idx) => {
-            const isActive = idx === activeSlide;
-            return (
-              <img
-                key={slide.alt}
-                src={slide.src}
-                alt={slide.alt}
-                aria-hidden={!isActive}
-                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-in-out ${
-                  isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
-                }`}
-              />
-            );
-          })}
+        {/* Responsive Hero Slideshow: full uncropped 16:9 on mobile, fullscreen on laptop */}
+        <section className="relative mt-[74px] w-full bg-surface sm:mt-0">
+          <div className="relative aspect-[16/9] w-full overflow-hidden sm:aspect-auto sm:h-screen sm:min-h-[480px]">
+            {HERO_SLIDES.map((slide, idx) => {
+              const isActive = idx === activeSlide;
+              return (
+                <img
+                  key={slide.alt}
+                  src={slide.src}
+                  alt={slide.alt}
+                  aria-hidden={!isActive}
+                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-in-out ${
+                    isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
+                  }`}
+                />
+              );
+            })}
 
-          {/* Full-height progressive left-to-right blur covering both buttons */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-[90%] backdrop-blur-md sm:w-[70%] lg:w-[60%]"
-            style={{
-              background:
-                'linear-gradient(to right, rgba(10, 22, 18, 0.56) 0%, rgba(10, 22, 18, 0.34) 60%, rgba(10, 22, 18, 0) 100%)',
-              maskImage:
-                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
-              WebkitMaskImage:
-                'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
-            }}
-          />
+            {/* Full-height progressive left-to-right blur (desktop/laptop overlay) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 hidden backdrop-blur-md sm:block sm:w-[70%] lg:w-[60%]"
+              style={{
+                background:
+                  'linear-gradient(to right, rgba(10, 22, 18, 0.56) 0%, rgba(10, 22, 18, 0.34) 60%, rgba(10, 22, 18, 0) 100%)',
+                maskImage:
+                  'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
+                WebkitMaskImage:
+                  'linear-gradient(to right, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.85) 55%, rgba(0, 0, 0, 0.3) 82%, transparent 100%)',
+              }}
+            />
 
-          {/* Bigger Overlay Buttons — bottom-left, same row, uniform padding & height */}
-          <div className="gov-container pointer-events-none absolute inset-0 z-10 flex items-end pb-12 sm:pb-14">
-            <div className="pointer-events-auto flex flex-wrap items-center gap-4">
+            {/* Overlay Buttons — desktop/laptop only (mobile renders them cleanly below image) */}
+            <div className="gov-container pointer-events-none absolute inset-0 z-10 hidden items-end pb-14 sm:flex">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => navigate('/schemes')}
+                  className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] bg-accent px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-accent-dark"
+                >
+                  <span>{t('home.exploreBtn')}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
+                  className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] border border-white/70 bg-black/30 px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+                >
+                  <span>
+                    {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
+            </div>
+
+            {/* Slide Indicator Dots (bottom-center on both mobile & laptop) */}
+            <div
+              className="absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-5 sm:gap-2"
+              role="tablist"
+              aria-label="Hero slides"
+            >
+              {HERO_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.alt}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeSlide}
+                  aria-label={`Slide ${idx + 1}: ${slide.alt}`}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 sm:h-2 ${
+                    idx === activeSlide
+                      ? 'w-5 bg-accent sm:w-7'
+                      : 'w-1.5 bg-white/70 hover:bg-white sm:w-2'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile-only clean CTA buttons bar right below the uncropped image */}
+          <div className="border-b border-line bg-surface px-4 py-4 sm:hidden">
+            <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2">
               <button
                 type="button"
                 onClick={() => navigate('/schemes')}
-                className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] bg-accent px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-accent-dark"
+                className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[2px] bg-accent px-4 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-white transition-colors hover:bg-accent-dark"
               >
                 <span>{t('home.exploreBtn')}</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate(isAuthenticated ? '/dashboard/recommended' : '/signup')}
-                className="inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-[2px] border border-white/70 bg-black/30 px-7 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+                className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[2px] border border-line bg-canvas px-4 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-brand hover:text-brand-ink"
               >
                 <span>
                   {isAuthenticated ? t('dashboard.menu.recommended') : t('home.findForMeBtn')}
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
             </div>
-          </div>
-
-          {/* Slide Indicator Dots (bottom-center / middle lower part) */}
-          <div
-            className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 sm:bottom-5"
-            role="tablist"
-            aria-label="Hero slides"
-          >
-            {HERO_SLIDES.map((slide, idx) => (
-              <button
-                key={slide.alt}
-                type="button"
-                role="tab"
-                aria-selected={idx === activeSlide}
-                aria-label={`Slide ${idx + 1}: ${slide.alt}`}
-                onClick={() => setActiveSlide(idx)}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  idx === activeSlide
-                    ? 'w-7 bg-accent'
-                    : 'w-2 bg-white/70 hover:bg-white'
-                }`}
-              />
-            ))}
           </div>
         </section>
 
